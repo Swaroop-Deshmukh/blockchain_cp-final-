@@ -190,8 +190,8 @@ function getLogStream(serviceName) {
 }
 
 function appendLog(serviceName, text) {
-  const st = getLogStream(serviceName);
-  st.write(text.endsWith('\n') ? text : `${text}\n`);
+  const filePath = path.join(logsDir, `${serviceName}.log`);
+  fs.appendFileSync(filePath, text.endsWith('\n') ? text : `${text}\n`, 'utf8');
 }
 
 function printLastLogLines(serviceName, maxLines = 30) {

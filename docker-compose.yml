@@ -1,7 +1,6 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: paperguard-postgres
     environment:
       POSTGRES_USER: paperguard
       POSTGRES_PASSWORD: paperguard_dev_password
@@ -18,7 +17,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: paperguard-redis
     ports:
       - '${REDIS_HOST_PORT:-6380}:6379'
     volumes:
@@ -31,7 +29,6 @@ services:
 
   hardhat:
     image: node:22-alpine
-    container_name: paperguard-hardhat
     working_dir: /workspace
     volumes:
       - .:/workspace
