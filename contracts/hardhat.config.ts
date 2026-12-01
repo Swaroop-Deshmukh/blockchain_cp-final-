@@ -1,5 +1,6 @@
 import type { HardhatUserConfig } from 'hardhat/config';
 import '@nomicfoundation/hardhat-toolbox';
+import 'solidity-coverage';
 
 const config: HardhatUserConfig = {
   solidity: {
@@ -10,6 +11,11 @@ const config: HardhatUserConfig = {
         runs: 200,
       },
     },
+  },
+  gasReporter: {
+    enabled: process.env.REPORT_GAS === 'true',
+    currency: 'USD',
+    noColors: true,
   },
   networks: {
     hardhat: {

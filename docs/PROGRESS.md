@@ -58,3 +58,24 @@ Measured via `node packages/watermark/dist/eval.js --trials=1000` (fresh 32-byte
 3. Threshold collusion (`t=3` custodians combining shares off-chain before release window).
 4. Early off-chain sharing by `t` custodians prior to on-chain delivery.
 5. Leaks occurring prior to encrypted ingestion/upload.
+
+---
+
+## Phase 2 — Smart Contracts, Invariants, Gas & Security Analysis
+
+**Status**: Complete  
+**Specification**: [`docs/contracts.md`](./contracts.md)
+
+### Implemented Contracts (`Solidity 0.8.24`, OpenZeppelin `AccessControl` & `ReentrancyGuard`, custom errors, NatSpec)
+- `CustodyRegistry.sol`: X25519 public key registration for 5 custodians & centres, ETH stake deposits, active-exam stake lock, custodian key rotation, `SLASHING_ROLE`-gated slashing with pull-payment `claimSlashedFunds()` to an immutable `treasury`.
+- `ExamRegistry.sol`: Exam metadata, schedule, 1–2 sections, immutable pre-distribution `codewordMerkleRoot` (`commitCodewordRoot` reverts on re-commit), `commitmentMerkleRoot` & `variantMerkleRoot`, lifecycle (`Draft -> Locked -> WindowOpen -> Released -> Running -> Closed -> Audited`, plus `Aborted`), and post-exam verification digest publication (`publishPostExamVerification` gated to `Closed` and `block.timestamp >= endTime` — zero raw keys or shares on-chain).
+- `ExamRelease.sol`: Release-window threshold approvals (`3 of 5`), delivery hash anchoring (`bytes32`), slashing for `REASON_APPROVED_NO_DELIVERY` and `REASON_NEVER_APPROVED`, and emergency abort (`4 of 5`).
+- `AuditLog.sol`: Low-gas rolling `keccak256` hash accumulator + `BatchAnchored` events for session, print, and custody log batches.
+
+### Measured Gas (`hardhat-gas-reporter`, `n=5` custodians, `3` centres, Solidity 0.8.24 optimizer 200 runs)
+- Deployments: `AuditLog` `556,806`, `CustodyRegistry` `1,417,035`, `ExamRegistry` `1,707,380`, `ExamRelease` `1,569,575`, `MerkleVerifier` `232,658`.
+- Core calls (avg gas): `registerCustodian` `135,168`, `registerCentre` `118,278`, `depositStake` `60,346`, `createExam` `106,188`, `commitCodewordRoot` `53,635`, `setExamCommitments` `65,824`, `lockExam` `61,278`, `openReleaseWindow` `30,685`, `approveRelease` `90,522`, `recordDelivery` `92,896`, `startExam` `33,143`, `closeExam` `39,164`, `slashNonDelivery` `119,120`, `voteEmergencyAbort` `91,992`, `publishPostExamVerification` `68,800`, `markAudited` `30,850`, `anchorBatch` `55,384` (min `38,951`).
+
+### Coverage & Static Analysis
+- **`solidity-coverage`**: `99.39%` Statements | `67.50%` Branches | `100.00%` Functions | `93.23%` Lines (`8/8` Hardhat tests passing, including 550-action randomized invariant test with logged seed `0x50473236`).
+- **Slither (`0.11.6`, 14 contracts, 102 detectors)**: `0` High, `0` Medium, `0` Low findings. Remaining `10` informational findings are intentional `block.timestamp` window comparisons and `call{value}` transfers in `withdrawStake` / `claimSlashedFunds` guarded by `nonReentrant` and checked return values.

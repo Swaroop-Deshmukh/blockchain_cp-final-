@@ -1,5 +1,6 @@
 dist
 coverage
+coverage.json
 artifacts
 cache
 typechain-types

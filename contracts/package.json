@@ -6,12 +6,15 @@
     "build": "hardhat compile",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "hardhat test",
+    "test:gas": "cross-env REPORT_GAS=true hardhat test",
+    "coverage": "hardhat coverage",
     "node": "hardhat node"
   },
   "dependencies": {
     "@openzeppelin/contracts": "^5.2.0"
   },
   "devDependencies": {
+    "@nomicfoundation/hardhat-network-helpers": "^1.0.12",
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
     "@paperguard/crypto": "workspace:*",
     "@types/chai": "^4.3.20",
@@ -20,6 +23,8 @@
     "chai": "^4.5.0",
     "ethers": "^6.13.5",
     "hardhat": "^2.22.19",
+    "hardhat-gas-reporter": "^2.2.2",
+    "solidity-coverage": "^0.8.14",
     "typescript": "^5.8.2"
   }
 }
