@@ -1,0 +1,26 @@
+{
+  "name": "@paperguard/indexer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@paperguard/contracts-sdk": "workspace:*",
+    "@paperguard/shared": "workspace:*",
+    "ethers": "^6.13.5",
+    "ioredis": "^5.6.0",
+    "pg": "^8.14.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}

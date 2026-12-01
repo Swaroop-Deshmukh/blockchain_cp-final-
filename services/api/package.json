@@ -1,0 +1,33 @@
+{
+  "name": "@paperguard/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prisma:push": "prisma db push",
+    "seed": "node dist/seed.js",
+    "start": "node dist/server.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.2",
+    "@fastify/websocket": "^11.0.1",
+    "@paperguard/contracts-sdk": "workspace:*",
+    "@paperguard/crypto": "workspace:*",
+    "@paperguard/shared": "workspace:*",
+    "@prisma/client": "^6.4.1",
+    "ethers": "^6.13.5",
+    "fastify": "^5.2.2",
+    "ioredis": "^5.6.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "prisma": "^6.4.1",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}

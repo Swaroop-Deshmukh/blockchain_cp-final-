@@ -3,8 +3,12 @@ packages:
   - 'packages/*'
   - 'services/*'
   - 'contracts'
+  - 'tests'
 
 allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
   esbuild: true
   keccak: true
+  prisma: true
   secp256k1: true

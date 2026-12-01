@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UserAccount {
+  id            String   @id @default(uuid())
+  username      String?  @unique
+  walletAddress String?  @unique
+  role          String
+  passwordHash  String?
+  totpSecret    String?
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
+model CentreRecord {
+  centreIndex      Int      @id
+  code             String   @unique
+  name             String
+  city             String
+  accountAddress   String   @unique
+  x25519PublicKey  String
+  registeredTxHash String?
+  updatedAt        DateTime @updatedAt
+}
+
+model CustodianRecord {
+  address          String   @id
+  label            String
+  x25519PublicKey  String
+  stakeWei         String   @default("0")
+  totalSlashedWei  String   @default("0")
+  registeredTxHash String?
+  updatedAt        DateTime @updatedAt
+}
+
+model ExamRecord {
+  examId               String   @id
+  title                String
+  paperHash            String
+  codewordMerkleRoot   String?
+  commitmentMerkleRoot String?
+  variantMerkleRoot    String?
+  tracingReferenceHash String?
+  sectionCount         Int
+  centreCount          Int
+  releaseWindowStart   Int
+  releaseWindowEnd     Int
+  startTime            Int
+  endTime              Int
+  state                String
+  approvalCount        Int      @default(0)
+  abortVoteCount       Int      @default(0)
+  updatedAt            DateTime @updatedAt
+}
+
+model CandidateSeat {
+  id            String   @id @default(uuid())
+  examId        String
+  centreIndex   Int
+  seatId        String
+  admitCodeHash String
+  candidateName String
+  createdAt     DateTime @default(now())
+
+  @@unique([examId, seatId])
+}
+
+model DeliveryRecord {
+  id               String   @id @default(uuid())
+  examId           String
+  custodianAddress String
+  centreIndex      Int
+  deliveryHash     String
+  txHash           String
+  createdAt        DateTime @default(now())
+
+  @@unique([examId, custodianAddress, centreIndex])
+}
+
+model AuditBatchRecord {
+  id              String   @id @default(uuid())
+  examId          String
+  logType         Int
+  batchIndex      Int
+  batchMerkleRoot String
+  newAccumulator  String
+  itemCount       Int
+  loggerAddress   String
+  txHash          String
+  createdAt       DateTime @default(now())
+
+  @@unique([examId, logType, batchIndex])
+}
+
+model ChainEvent {
+  id           String   @id @default(uuid())
+  txHash       String
+  logIndex     Int
+  blockNumber  Int
+  contractName String
+  eventName    String
+  argsJson     String
+  createdAt    DateTime @default(now())
+
+  @@unique([txHash, logIndex])
+}
+
+model IndexerCursor {
+  id        String   @id
+  lastBlock Int
+  updatedAt DateTime @updatedAt
+}

@@ -8,3 +8,4 @@ playwright-report
 test-results
 pnpm-lock.yaml
 docs
+packages/contracts-sdk/src/abis.ts

@@ -48,6 +48,8 @@ contract CustodyRegistry is AccessControl, ReentrancyGuard {
     error MaxCustodiansReached();
     error CustodianAlreadyRegistered(address custodian);
     error CustodianNotRegistered(address custodian);
+    error CentreNotRegistered(uint16 centreIndex);
+    error UnauthorizedCentreAccount(uint16 centreIndex, address caller);
     error CentreAlreadyRegistered(uint16 centreIndex);
     error StakeLockedDuringActiveExam(uint256 activeLocks);
     error InsufficientStake(uint256 available, uint256 required);
@@ -57,6 +59,7 @@ contract CustodyRegistry is AccessControl, ReentrancyGuard {
 
     event CustodianRegistered(address indexed custodian, bytes32 x25519PublicKey);
     event CustodianKeyRotated(address indexed custodian, bytes32 newX25519PublicKey);
+    event CentreKeyUpdated(uint16 indexed centreIndex, address indexed account, bytes32 newX25519PublicKey);
     event StakeDeposited(address indexed custodian, uint256 amount, uint256 newStake);
     event StakeWithdrawn(address indexed custodian, uint256 amount, uint256 newStake);
     event CentreRegistered(uint16 indexed centreIndex, address indexed account, bytes32 x25519PublicKey);
@@ -178,6 +181,19 @@ contract CustodyRegistry is AccessControl, ReentrancyGuard {
         _grantRole(CENTRE_ROLE, account);
 
         emit CentreRegistered(centreIndex, account, x25519PublicKey);
+    }
+
+    /**
+     * @notice Allows a registered centre's own wallet to register/rotate its generated X25519 public key on-chain.
+     */
+    function updateCentreKey(uint16 centreIndex, bytes32 newX25519PublicKey) external {
+        if (newX25519PublicKey == bytes32(0)) revert ZeroPublicKey();
+        CentreInfo storage info = centres[centreIndex];
+        if (!info.registered) revert CentreNotRegistered(centreIndex);
+        if (info.account != msg.sender) revert UnauthorizedCentreAccount(centreIndex, msg.sender);
+
+        info.x25519PublicKey = newX25519PublicKey;
+        emit CentreKeyUpdated(centreIndex, msg.sender, newX25519PublicKey);
     }
 
     /**

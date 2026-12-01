@@ -79,3 +79,25 @@ Measured via `node packages/watermark/dist/eval.js --trials=1000` (fresh 32-byte
 ### Coverage & Static Analysis
 - **`solidity-coverage`**: `99.39%` Statements | `67.50%` Branches | `100.00%` Functions | `93.23%` Lines (`8/8` Hardhat tests passing, including 550-action randomized invariant test with logged seed `0x50473236`).
 - **Slither (`0.11.6`, 14 contracts, 102 detectors)**: `0` High, `0` Medium, `0` Low findings. Remaining `10` informational findings are intentional `block.timestamp` window comparisons and `call{value}` transfers in `withdrawStake` / `claimSlashedFunds` guarded by `nonReentrant` and checked return values.
+
+---
+
+## Phase 3 — Multi-Process Nodes, Ciphertext Relay, API, Indexer & Security Verification
+
+**Status**: Complete  
+**Saved Transaction Hashes**: [`docs/phase3-tx-hashes.json`](./phase3-tx-hashes.json) (`48` real Hardhat tx hashes from the Phase 3 end-to-end run).
+
+### Implemented Packages & Services (Strict Process & Storage Isolation)
+- **`packages/contracts-sdk`**: Compiled ABIs, `deployProtocol`, `connectProtocol`, and `decodeContractError`.
+- **`services/relay`**: Untrusted ciphertext blob store (SHA-256 verified) and per-recipient encrypted mailbox; never decrypts.
+- **`services/board-node`**: Isolated scrypt keystore (`BOARD_PASSPHRASE` required, no default); generates CSPRNG `K(c,s)` per centre & section, generates watermarked variants (`@paperguard/watermark`), encrypts with AES-256-GCM, Feldman-splits (`n=5, t=3`), ECIES-encrypts shares to custodians, uploads ciphertexts to relay, commits `codewordMerkleRoot` + `commitmentMerkleRoot` + `variantMerkleRoot` on-chain, saves ONLY the encrypted tracing reference, and zeroises all secrets.
+- **`services/custodian-node` (`x5`)**: Isolated scrypt keystores & wallets (`CUSTODIAN_PASSPHRASE` required, no default); approves inside the release window, verifies `ExamRegistry` state is `Released` before re-encrypting shares to each target centre's on-chain X25519 public key, posts to relay, and anchors `deliveryHash` on-chain.
+- **`services/centre-node` (`x3`)**: Generates own X25519 keypair in isolated keystore (`CENTRE_PASSPHRASE` required), registers public key on-chain (`updateCentreKey`), collects `>= 3` shares, verifies Feldman commitments & `CommitmentMerkleTree` proof, reconstructs `K(c,s)` in RAM only, decrypts & verifies against `variantMerkleRoot`, zeroises `K(c,s)` & shares, and exposes decrypted papers ONLY to its authenticated console (`Authorization: Bearer <CENTRE_CONSOLE_TOKEN>`).
+- **`services/api`**: Fastify + Prisma + PostgreSQL + Redis + WebSocket (`/ws`), Zod validation, SIWE wallet login (replay-protected nonce), staff password + RFC 6238 TOTP login, candidate `seatId + admitCode` login, RBAC, and strict input guard rejecting secret/plaintext fields.
+- **`services/indexer`**: Isolated `pg` consumer syncing `CustodyRegistry`, `ExamRegistry`, `ExamRelease`, and `AuditLog` events idempotently via `(txHash, logIndex)` deduplication and `IndexerCursor` checkpointing (restart-safe) + Redis pub/sub live updates.
+- **`scripts/dev-all.mjs` & `scripts/bootstrap-local.mjs`**: Starts Hardhat, deploys contracts, registers 5 custodians + 3 centres, pushes Prisma schema, seeds non-secret centres/staff/12 candidate seats, and boots all 13 services (`relay`, `board`, `custodian-1..5`, `centre-0..2`, `api`, `indexer`, `portal`).
+
+### Security & Integration Verification (`tests/src/isolation.test.ts` & `tests/src/phase3-e2e.test.ts`)
+- Cross-service storage/module isolation static check passes across all 6 services.
+- Disk scan across board, relay, 5 custodian, and 3 centre data directories confirms zero secrets or plaintext on disk.
+- Verified real-chain reverts outside release window, `deliverShares` blocked before `Released`, `2` offline custodians still release & assemble all 3 centres, `3` offline custodians fail safely, tampered/swapped shares rejected, Centre A cannot decrypt Centre B's copy, third party with all chain/relay/DB data cannot decrypt, API/DB responses contain zero secrets, indexer restart produces zero duplicate events, and two distinct papers produce completely distinct hashes, roots, ciphertexts, and variants.

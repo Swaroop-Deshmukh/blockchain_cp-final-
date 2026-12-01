@@ -1,0 +1,29 @@
+{
+  "name": "@paperguard/contracts-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/sync-abis.mjs && tsc -p tsconfig.json",
+    "typecheck": "node scripts/sync-abis.mjs && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@paperguard/contracts": "workspace:*",
+    "@paperguard/shared": "workspace:*",
+    "ethers": "^6.13.5"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}
