@@ -60,13 +60,33 @@ model ExamRecord {
 }
 
 model CandidateSeat {
+  id                 String    @id @default(uuid())
+  examId             String
+  centreIndex        Int
+  seatId             String
+  admitCodeHash      String
+  candidateName      String
+  email              String?
+  allocated          Boolean   @default(true)
+  conflictReason     String?
+  attendanceStatus   String    @default("registered")
+  attendanceMarkedAt DateTime?
+  printedAt          DateTime?
+  admitTokenHash     String?
+  createdAt          DateTime  @default(now())
+
+  @@unique([examId, seatId])
+}
+
+model ExamSubmissionSummary {
   id            String   @id @default(uuid())
   examId        String
   centreIndex   Int
   seatId        String
-  admitCodeHash String
-  candidateName String
-  createdAt     DateTime @default(now())
+  scoreEarned   Float
+  scoreTotal    Float
+  answeredCount Int
+  submittedAt   DateTime @default(now())
 
   @@unique([examId, seatId])
 }
@@ -91,6 +111,7 @@ model AuditBatchRecord {
   batchMerkleRoot String
   newAccumulator  String
   itemCount       Int
+  blockTimestamp  Int      @default(0)
   loggerAddress   String
   txHash          String
   createdAt       DateTime @default(now())

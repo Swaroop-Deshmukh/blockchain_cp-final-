@@ -36,8 +36,8 @@ describe('Phase 4 no-hardcoded-results & no-simulation grep check', () => {
       { name: 'constant confidence score', regex: /confidence\s*[:=]\s*0\.\d+/i },
       { name: 'leak-proof forbidden phrasing', regex: /leak[- ]proof/i },
       {
-        name: 'unimplemented Board/Custodian/Centre placeholder',
-        regex: /(Coming in Phase 2|Coming in Phase 3)/i,
+        name: 'unimplemented phase placeholder',
+        regex: /Coming in Phase [2-5]/i,
       },
     ];
 

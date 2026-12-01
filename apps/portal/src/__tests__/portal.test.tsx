@@ -28,9 +28,9 @@ describe('apps/portal shell & Phase 4 views', () => {
   it('renders Mission Control without fake exam data, surfaces offline errors, and switches roles', async () => {
     renderPortalAt('/');
     expect(screen.getByText('PaperGuard Mission Control')).toBeInTheDocument();
-    expect(screen.getByText('No exams anchored on chain yet')).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('api-error-banner')).toBeInTheDocument();
+      expect(screen.getByText('No exams anchored on chain yet')).toBeInTheDocument();
     });
 
     // Switch role to Print Operator and verify Print Station link appears
@@ -39,13 +39,17 @@ describe('apps/portal shell & Phase 4 views', () => {
     expect(screen.getByText('Print Station')).toBeInTheDocument();
   });
 
-  it('toggles dark/light theme, removes Board/Custodian/Centre placeholders, and keeps Phase 5 placeholders', () => {
+  it('toggles dark/light theme and renders live Phase 5 routes with zero placeholders', () => {
     renderPortalAt('/exams/setup');
     expect(screen.getByText(/Board Operations/i)).toBeInTheDocument();
     expect(screen.queryByText(/Coming in Phase/i)).not.toBeInTheDocument();
 
     renderPortalAt('/audit/forensics');
-    expect(screen.getByText('Leak Forensics — Coming in Phase 5')).toBeInTheDocument();
+    expect(screen.getByText('Auditor Forensics Lab')).toBeInTheDocument();
+    expect(screen.queryByText(/Coming in Phase/i)).not.toBeInTheDocument();
+
+    renderPortalAt('/public/status');
+    expect(screen.getByText('Public Exam Verification Status')).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByTestId('theme-toggle')[0]!);
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');

@@ -76,7 +76,6 @@ test.afterAll(async () => {
 test('Portal shell smoke, Hardhat disconnect/recovery, axe-core WCAG AA, and screenshots', async ({
   page,
 }) => {
-  test.setTimeout(150_000);
   await startHardhatNode();
 
   // 1. Desktop 1440px shell + live ChainBadge
@@ -110,13 +109,14 @@ test('Portal shell smoke, Hardhat disconnect/recovery, axe-core WCAG AA, and scr
   // Switch back to dark
   await page.getByTestId('theme-toggle').click();
 
-  // 2. Ctrl+K CommandPalette & remaining Phase 5 Coming in Phase N placeholder
+  // 2. Ctrl+K CommandPalette navigates to real Auditor Forensics Lab (zero placeholders)
   await page.keyboard.press('Control+k');
   const search = page.getByLabel('Command search');
   await expect(search).toBeVisible();
-  await search.fill('Leak Forensics');
+  await search.fill('Forensics Lab');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Leak Forensics — Coming in Phase 5', { exact: true })).toBeVisible();
+  await expect(page.getByText('Auditor Forensics Lab', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Coming in Phase/i)).toHaveCount(0);
 
   // 3. /styleguide page (dark + light sections) + axe + screenshot
   await page.goto('/styleguide');

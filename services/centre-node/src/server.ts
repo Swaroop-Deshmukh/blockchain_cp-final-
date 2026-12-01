@@ -34,6 +34,8 @@ const node = await createCentreNode({
   evmPrivateKeyHex: process.env.CENTRE_EVM_PRIVATE_KEY as `0x${string}` | undefined,
   rpcUrl,
   relayUrl,
+  apiUrl: process.env.API_URL ?? 'http://127.0.0.1:4000',
+  examClientDistDir: process.env.EXAM_CLIENT_DIST_DIR,
   addresses,
 });
 

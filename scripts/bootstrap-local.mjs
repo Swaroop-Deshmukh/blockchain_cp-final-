@@ -98,6 +98,7 @@ export async function bootstrapLocalEnvironment(options) {
     ).wait();
   }
 
+  const loggerRole = await protocolBoard.auditLog.getFunction('LOGGER_ROLE')();
   const centreKeys = [];
   const centreAddresses = [];
   for (let i = 0; i < 3; i++) {
@@ -117,6 +118,7 @@ export async function bootstrapLocalEnvironment(options) {
         id.x25519PublicKeyHex,
       )
     ).wait();
+    await (await protocolBoard.auditLog.getFunction('grantRole')(loggerRole, id.evmAddress)).wait();
   }
 
   // Reset Postgres schema on fresh chainId 31337 deploy so IndexerCursor & stale exams match fresh chain
@@ -141,6 +143,7 @@ export async function bootstrapLocalEnvironment(options) {
     addresses: deployed.addresses,
     deploymentsPath,
     boardKey: HARDHAT_ACCOUNTS[0],
+    auditorKey: HARDHAT_ACCOUNTS[2],
     custodianKeys,
     centreKeys,
   };

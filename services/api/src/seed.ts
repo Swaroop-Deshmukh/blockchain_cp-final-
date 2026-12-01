@@ -82,8 +82,10 @@ export async function seedDatabase(
     });
   }
 
-  const auditorSecret = options.auditorTotpSecret ?? generateTotpSecret();
-  const printSecret = options.printOpTotpSecret ?? generateTotpSecret();
+  const auditorSecret =
+    options.auditorTotpSecret ?? process.env.AUDITOR_TOTP_SECRET ?? generateTotpSecret();
+  const printSecret =
+    options.printOpTotpSecret ?? process.env.PRINT_OP_TOTP_SECRET ?? generateTotpSecret();
 
   await prisma.userAccount.upsert({
     where: { username: options.auditorUsername ?? 'auditor.lead' },
@@ -144,12 +146,16 @@ export async function seedDatabase(
     const centreIndex = i % Math.max(1, options.centreAddresses.length);
     const seatId = `SEAT-${String(i + 1).padStart(3, '0')}`;
     const admitCode = `ADM-${examId}-${String(1001 + i)}`;
+    const email = `candidate.${String(i + 1).padStart(3, '0')}@paperguard.edu`;
     await prisma.candidateSeat.upsert({
       where: { examId_seatId: { examId, seatId } },
       update: {
         centreIndex,
         admitCodeHash: hashAdmitCode(admitCode),
         candidateName: candidateNames[i]!,
+        email,
+        allocated: true,
+        conflictReason: null,
       },
       create: {
         examId,
@@ -157,6 +163,8 @@ export async function seedDatabase(
         seatId,
         admitCodeHash: hashAdmitCode(admitCode),
         candidateName: candidateNames[i]!,
+        email,
+        allocated: true,
       },
     });
     seededSeats.push({ examId, centreIndex, seatId, admitCode });

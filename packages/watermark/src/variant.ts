@@ -73,6 +73,12 @@ export interface CentreSignature {
   seatCodewordDigests: Record<string, string>;
 }
 
+export interface SeatCodewordEntry {
+  centreId: string;
+  seatId: string;
+  codewordDigest: string;
+}
+
 export interface TracingReference {
   version: 1;
   examId: string;
@@ -87,6 +93,7 @@ export interface TracingReference {
   };
   slotMaps: QuestionSlotMap[];
   centreSignatures: CentreSignature[];
+  seatCodewordTable?: SeatCodewordEntry[];
 }
 
 export function encodeZeroWidthBits(bits: readonly number[]): string {
@@ -206,6 +213,19 @@ function injectZeroWidthIntoStem(stem: string, zwPayload: string): string {
     return `${stem}${zwPayload}`;
   }
   return `${stem.slice(0, spaceIdx)}${zwPayload}${stem.slice(spaceIdx)}`;
+}
+
+export function injectSeatMarkIntoSection(
+  section: RenderedSection,
+  zeroWidthPayload: string,
+): RenderedSection {
+  if (!zeroWidthPayload || section.questions.length === 0) return section;
+  return {
+    ...section,
+    questions: section.questions.map((q, idx) =>
+      idx === 0 ? { ...q, stem: `${q.stem}${zeroWidthPayload}` } : q,
+    ),
+  };
 }
 
 export function renderVariantText(sections: readonly RenderedSection[]): string {
@@ -339,6 +359,7 @@ export function generateExamVariants(
 
   const variants: CentreVariant[] = [];
   const centreSignatures: CentreSignature[] = [];
+  const seatCodewordTable: SeatCodewordEntry[] = [];
   const renderSet = options.renderCentreIndices ? new Set(options.renderCentreIndices) : null;
 
   for (let centreIndex = 0; centreIndex < options.centreIds.length; centreIndex++) {
@@ -491,6 +512,13 @@ export function generateExamVariants(
       const seatCwHex = Array.from(seatCw).join('');
       const digest = Buffer.from(sha256(seatCw).subarray(0, 8)).toString('hex');
       seatCodewordDigests[seatId] = digest;
+      const leafDigestBytes = sha256(utf8ToBytes(seatCwHex));
+      const leafDigestHex =
+        '0x' +
+        Array.from(leafDigestBytes)
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+      seatCodewordTable.push({ centreId, seatId, codewordDigest: leafDigestHex });
       seatMarks.push({
         seatId,
         seatCodewordHex: seatCwHex,
@@ -539,6 +567,7 @@ export function generateExamVariants(
       },
       slotMaps,
       centreSignatures,
+      seatCodewordTable,
     },
   };
 }

@@ -193,6 +193,8 @@ for (let i = 0; i < 3; i++) {
     CENTRE_EVM_PRIVATE_KEY: boot.centreKeys[i],
     RPC_URL: rpcUrl,
     RELAY_URL: 'http://127.0.0.1:4001',
+    API_URL: 'http://127.0.0.1:4000',
+    EXAM_CLIENT_DIST_DIR: path.join(rootDir, 'apps', 'exam-client', 'dist'),
     DEPLOYMENTS_PATH: boot.deploymentsPath,
   });
 }
@@ -201,6 +203,8 @@ launch('api', ['--filter', '@paperguard/api', 'start'], {
   API_PORT: '4000',
   DATABASE_URL: databaseUrl,
   REDIS_URL: redisUrl,
+  RPC_URL: rpcUrl,
+  DEPLOYMENTS_PATH: boot.deploymentsPath,
 });
 
 launch('indexer', ['--filter', '@paperguard/indexer', 'start'], {
@@ -208,6 +212,15 @@ launch('indexer', ['--filter', '@paperguard/indexer', 'start'], {
   DATABASE_URL: databaseUrl,
   REDIS_URL: redisUrl,
   DEPLOYMENTS_PATH: boot.deploymentsPath,
+});
+
+launch('forensics', ['--filter', '@paperguard/forensics', 'start'], {
+  FORENSICS_PORT: '4003',
+  FORENSICS_DATA_DIR: path.join(dataRoot, 'forensics'),
+  RPC_URL: rpcUrl,
+  BOARD_URL: 'http://127.0.0.1:4002',
+  DEPLOYMENTS_PATH: boot.deploymentsPath,
+  AUDITOR_EVM_PRIVATE_KEY: boot.auditorKey,
 });
 
 if (!noPortal) {
@@ -223,6 +236,28 @@ if (!noPortal) {
   ]);
 }
 
+launch('exam-client', [
+  '--filter',
+  '@paperguard/exam-client',
+  'dev',
+  '--host',
+  '127.0.0.1',
+  '--port',
+  '5174',
+  '--strictPort',
+]);
+
+launch('print-station', [
+  '--filter',
+  '@paperguard/print-station',
+  'dev',
+  '--host',
+  '127.0.0.1',
+  '--port',
+  '5175',
+  '--strictPort',
+]);
+
 const checks = [
   ['relay', 'http://127.0.0.1:4001/health'],
   ['board', 'http://127.0.0.1:4002/health'],
@@ -235,6 +270,9 @@ const checks = [
   ['centre-1', 'http://127.0.0.1:4022/health'],
   ['centre-2', 'http://127.0.0.1:4023/health'],
   ['api', 'http://127.0.0.1:4000/health'],
+  ['forensics', 'http://127.0.0.1:4003/health'],
+  ['exam-client', 'http://127.0.0.1:5174'],
+  ['print-station', 'http://127.0.0.1:5175'],
   ...(noPortal ? [] : [['portal', 'http://127.0.0.1:5173']]),
 ];
 
@@ -245,7 +283,7 @@ if (results.some((ok) => !ok)) {
   console.error('[dev:all] One or more services failed readiness check');
   shutdown(1);
 } else if (checkOnly) {
-  console.log('[dev:all] All 13 Phase 3 services ready; smoke check passed.');
+  console.log('[dev:all] All Phase 5 services and apps ready; smoke check passed.');
   shutdown(0);
 } else {
   console.log('[dev:all] All services running cleanly.');

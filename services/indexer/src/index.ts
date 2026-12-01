@@ -93,6 +93,19 @@ export class ChainIndexer {
         argsObj[input.name || `arg${idx}`] = typeof val === 'bigint' ? val.toString() : val;
       });
 
+      const blockTimestamps = new Map<number, number>();
+      let batchBlockTs = 0;
+      if (target.name === 'AuditLog' && parsed.name === 'BatchAnchored') {
+        const cached = blockTimestamps.get(log.blockNumber);
+        if (cached !== undefined) {
+          batchBlockTs = cached;
+        } else {
+          const blk = await this.provider.getBlock(log.blockNumber);
+          batchBlockTs = Number(blk?.timestamp ?? 0);
+          blockTimestamps.set(log.blockNumber, batchBlockTs);
+        }
+      }
+
       const inserted = await this.storage.applyEventIdempotent(
         {
           txHash: log.transactionHash,
@@ -103,7 +116,14 @@ export class ChainIndexer {
           args: argsObj,
         },
         async (client) => {
-          await this.projectEvent(client, target.name, parsed.name, argsObj, log.transactionHash);
+          await this.projectEvent(
+            client,
+            target.name,
+            parsed.name,
+            argsObj,
+            log.transactionHash,
+            batchBlockTs,
+          );
         },
       );
 
@@ -132,6 +152,7 @@ export class ChainIndexer {
     eventName: string,
     args: Record<string, unknown>,
     txHash: string,
+    blockTimestamp = 0,
   ): Promise<void> {
     if (contractName === 'CustodyRegistry') {
       if (eventName === 'CustodianRegistered') {
@@ -259,8 +280,8 @@ export class ChainIndexer {
       }
     } else if (contractName === 'AuditLog' && eventName === 'BatchAnchored') {
       await client.query(
-        `INSERT INTO "AuditBatchRecord" (id, "examId", "logType", "batchIndex", "batchMerkleRoot", "newAccumulator", "itemCount", "loggerAddress", "txHash", "createdAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+        `INSERT INTO "AuditBatchRecord" (id, "examId", "logType", "batchIndex", "batchMerkleRoot", "newAccumulator", "itemCount", "blockTimestamp", "loggerAddress", "txHash", "createdAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
          ON CONFLICT ("examId", "logType", "batchIndex") DO NOTHING`,
         [
           crypto.randomUUID(),
@@ -270,6 +291,7 @@ export class ChainIndexer {
           String(args.batchMerkleRoot),
           String(args.newAccumulator),
           Number(args.itemCount),
+          blockTimestamp,
           String(args.logger).toLowerCase(),
           txHash,
         ],

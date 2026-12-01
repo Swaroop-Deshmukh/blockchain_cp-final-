@@ -4,14 +4,18 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tan
 import type { Role } from '@paperguard/shared';
 import { ToastProvider, type ChainStatus } from '@paperguard/ui';
 import { PortalShell } from './components/PortalShell.js';
-import { PORTAL_NAV_ITEMS } from './config/navigation.js';
+import { PORTAL_NAV_ITEMS as _portalNavItems } from './config/navigation.js';
 import { fetchEvents, fetchExams } from './lib/api.js';
 import { getApiWsUrl, mapContractStateToLifecycle } from './lib/config.js';
+import { AdminPage } from './pages/AdminPage.js';
+import { AppLaunchPage } from './pages/AppLaunchPage.js';
 import { CentreConsolePage } from './pages/CentreConsolePage.js';
+import { ChainExplorerPage } from './pages/ChainExplorerPage.js';
 import { CustodianConsolePage } from './pages/CustodianConsolePage.js';
 import { ExamSetupPage } from './pages/ExamSetupPage.js';
+import { ForensicsPage } from './pages/ForensicsPage.js';
 import { OverviewPage } from './pages/OverviewPage.js';
-import { PhasePlaceholderPage } from './pages/PhasePlaceholderPage.js';
+import { PublicStatusPage } from './pages/PublicStatusPage.js';
 import { StyleguidePage } from './pages/StyleguidePage.js';
 
 const queryClient = new QueryClient({
@@ -133,8 +137,6 @@ export function PortalRoutes() {
     setRole('board_admin');
   }, []);
 
-  const placeholderRoutes = PORTAL_NAV_ITEMS.filter((item) => item.phase !== undefined);
-
   return (
     <PortalShell
       role={role}
@@ -163,12 +165,14 @@ export function PortalRoutes() {
               role={role}
               chainStatus={chainStatus}
               exams={exams}
+              examsLoading={examsQuery.isLoading}
               examsError={examsQuery.error}
               activeExam={activeExam}
               onSelectExam={setSelectedExamId}
             />
           }
         />
+        <Route path="/admin" element={<AdminPage activeExam={activeExam} />} />
         <Route
           path="/exams/setup"
           element={
@@ -203,19 +207,15 @@ export function PortalRoutes() {
             />
           }
         />
+        <Route path="/candidate/cbt" element={<AppLaunchPage mode="cbt" />} />
+        <Route path="/print/station" element={<AppLaunchPage mode="print" />} />
+        <Route path="/audit/forensics" element={<ForensicsPage activeExam={activeExam} />} />
+        <Route path="/explorer" element={<ChainExplorerPage activeExam={activeExam} />} />
+        <Route path="/public/status" element={<PublicStatusPage />} />
         <Route
           path="/styleguide"
           element={<StyleguidePage theme={theme} onToggleTheme={toggleTheme} />}
         />
-        {placeholderRoutes.map((item) => (
-          <Route
-            key={item.id}
-            path={item.path}
-            element={
-              <PhasePlaceholderPage title={item.label} phase={item.phase!} summary={item.summary} />
-            }
-          />
-        ))}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </PortalShell>

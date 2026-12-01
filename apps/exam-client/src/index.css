@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@source "../../../packages/ui/src";
+@import '../../../packages/ui/src/styles.css';
+
+@media print {
+  body {
+    display: none !important;
+  }
+}
+
+.cbt-no-select {
+  -webkit-user-select: none;
+  user-select: none;
+}

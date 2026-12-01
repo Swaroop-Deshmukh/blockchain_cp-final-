@@ -15,6 +15,9 @@ export const SERVICE_URLS = {
   api: env.VITE_API_URL ?? 'http://127.0.0.1:4000',
   relay: env.VITE_RELAY_URL ?? 'http://127.0.0.1:4001',
   board: env.VITE_BOARD_URL ?? 'http://127.0.0.1:4002',
+  forensics: env.VITE_FORENSICS_URL ?? 'http://127.0.0.1:4003',
+  examClient: env.VITE_EXAM_CLIENT_URL ?? 'http://127.0.0.1:5174',
+  printStation: env.VITE_PRINT_STATION_URL ?? 'http://127.0.0.1:5175',
   custodians: parseCsvEnv(env.VITE_CUSTODIAN_URLS, [
     'http://127.0.0.1:4011',
     'http://127.0.0.1:4012',

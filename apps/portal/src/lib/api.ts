@@ -434,3 +434,350 @@ export async function fetchCentreDecryptedMeta(
     headers: { Authorization: `Bearer ${token}` },
   });
 }
+
+// --- Phase 5 APIs: Admin, Public Status, Chain Explorer Verification, Forensics ---
+
+export interface ApiCandidateSeat {
+  id: string;
+  examId: string;
+  centreIndex: number;
+  seatId: string;
+  candidateName: string;
+  email: string | null;
+  allocated: boolean;
+  conflictReason: string | null;
+  attendanceStatus: 'registered' | 'present' | 'absent';
+  attendanceMarkedAt: string | null;
+  printedAt: string | null;
+}
+
+export interface ApiSeatsResponse {
+  seats: ApiCandidateSeat[];
+  total: number;
+  page: number;
+  totalPages: number;
+  conflictCount: number;
+  presentCount: number;
+  printedCount: number;
+}
+
+export interface CsvImportResult {
+  importedCount: number;
+  conflictCount: number;
+  errorCount: number;
+  errors: Array<{ rowNumber: number; seatId: string; field: string; reason: string }>;
+  generatedAdmitCodes: Array<{ seatId: string; admitCode: string; centreIndex: number }>;
+}
+
+export interface AdmitCardPreview {
+  examId: string;
+  seatId: string;
+  candidateName: string;
+  centreCode: string;
+  centreName: string;
+  signedToken: string;
+  qrPayload: string;
+  qrDataUrl: string;
+}
+
+export interface PublicExamStatus {
+  examId: string;
+  title: string;
+  state: string;
+  approvalCount: number;
+  abortVoteCount: number;
+  releaseWindowStart: number;
+  releaseWindowEnd: number;
+  startTime: number;
+  endTime: number;
+  sectionCount: number;
+  centreCount: number;
+  paperHash: string;
+  codewordMerkleRoot: string | null;
+}
+
+export interface AuditChainVerification {
+  examId: string;
+  verified: boolean;
+  chains: Array<{
+    logType: number;
+    label: string;
+    batchesCount: number;
+    computedAccumulator: string;
+    onChainAccumulator: string | null;
+    validChain: boolean;
+    matchesOnChain: boolean | null;
+    brokenAtBatchIndex?: number;
+  }>;
+  batches: Array<{
+    id: string;
+    examId: string;
+    logType: number;
+    batchIndex: number;
+    batchMerkleRoot: string;
+    newAccumulator: string;
+    itemCount: number;
+    blockTimestamp: number;
+    loggerAddress: string;
+    txHash: string;
+    createdAt: string;
+  }>;
+}
+
+export interface SuspectRankingDto {
+  centreIndex: number;
+  centreId: string;
+  score: number;
+  flagged: boolean;
+  layers: {
+    zeroWidthMatchedBits: number;
+    zeroWidthTotalBits: number;
+    questionOrderCorrelation: number;
+    questionOrderPairsCompared: number;
+    optionOrderMatches: number;
+    optionOrderTotal: number;
+    tardosNormalizedScore: number;
+    tardosRawScore: number;
+    tardosObservedBits: number;
+    tardosMatchedBits: number;
+  };
+}
+
+export interface ForensicTraceReportDto {
+  reportId: string;
+  examId: string;
+  createdAt: string;
+  inputKind: 'text' | 'pdf';
+  inputChars: number;
+  tracingReferenceHash: string;
+  publishTxHash?: string;
+  trace: {
+    rankedSuspects: SuspectRankingDto[];
+    flaggedSuspects: SuspectRankingDto[];
+    matchedQuestionsCount: number;
+    extractedZeroWidthBlocks: number;
+    observedTardosBitsCount: number;
+    layersDetected: {
+      zeroWidth: boolean;
+      questionOrder: boolean;
+      optionOrder: boolean;
+      synonym: boolean;
+      content: boolean;
+    };
+  };
+  merkleVerification: null | {
+    accusedCentreId: string;
+    accusedSeatId: string;
+    codewordDigest: string;
+    leafHash: string;
+    proof: string[];
+    onChainCodewordRoot: string;
+    localTreeMatchesOnChainRoot: boolean;
+    onChainMerkleVerified: boolean;
+  };
+}
+
+export async function unlockBoardSiweToken(
+  passphrase: string,
+): Promise<{ token: string; address: string }> {
+  const health = await fetchJson<{ address: string }>(`${SERVICE_URLS.board}/health`);
+  const { nonce, message } = await fetchJson<{ nonce: string; message: string }>(
+    `${SERVICE_URLS.api}/auth/siwe/nonce`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ address: health.address, chainId: 31337 }),
+    },
+  );
+  const unlock = await fetchJson<{ siweSignature: string; address: string }>(
+    `${SERVICE_URLS.board}/console/unlock`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ passphrase, siweMessage: message }),
+    },
+  );
+  const verify = await fetchJson<{ token: string; address: string }>(
+    `${SERVICE_URLS.api}/auth/siwe/verify`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message, signature: unlock.siweSignature, nonce }),
+    },
+  );
+  return { token: verify.token, address: verify.address };
+}
+
+export async function loginStaffApi(
+  username: string,
+  password: string,
+  totpCode: string,
+): Promise<{ token: string; role: string }> {
+  return fetchJson<{ token: string; role: string }>(`${SERVICE_URLS.api}/auth/staff/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username, password, totpCode }),
+  });
+}
+
+export async function fetchExamSeats(
+  examId: string,
+  token: string,
+  params: {
+    search?: string;
+    centreIndex?: string;
+    status?: string;
+    conflictOnly?: boolean;
+    sortBy?: string;
+    sortDir?: 'asc' | 'desc';
+    page?: number;
+    limit?: number;
+  } = {},
+): Promise<ApiSeatsResponse> {
+  const qs = new URLSearchParams();
+  if (params.search) qs.set('search', params.search);
+  if (params.centreIndex !== undefined && params.centreIndex !== 'all') {
+    qs.set('centreIndex', params.centreIndex);
+  }
+  if (params.status && params.status !== 'all') qs.set('status', params.status);
+  if (params.conflictOnly) qs.set('conflictOnly', 'true');
+  if (params.sortBy) qs.set('sortBy', params.sortBy);
+  if (params.sortDir) qs.set('sortDir', params.sortDir);
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+
+  return fetchJson<ApiSeatsResponse>(
+    `${SERVICE_URLS.api}/exams/${encodeURIComponent(examId)}/seats?${qs.toString()}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+}
+
+export async function importCandidatesCsv(
+  examId: string,
+  csv: string,
+  token: string,
+): Promise<CsvImportResult> {
+  return fetchJson<CsvImportResult>(
+    `${SERVICE_URLS.api}/exams/${encodeURIComponent(examId)}/candidates/import`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ csv }),
+    },
+  );
+}
+
+export async function markSeatAttendance(
+  examId: string,
+  seatId: string,
+  status: 'registered' | 'present' | 'absent',
+  token: string,
+): Promise<void> {
+  await fetchJson(
+    `${SERVICE_URLS.api}/exams/${encodeURIComponent(examId)}/seats/${encodeURIComponent(seatId)}/attendance`,
+    {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status }),
+    },
+  );
+}
+
+export async function fetchAdmitCardPreview(
+  examId: string,
+  seatId: string,
+  token: string,
+): Promise<AdmitCardPreview> {
+  return fetchJson<AdmitCardPreview>(
+    `${SERVICE_URLS.api}/exams/${encodeURIComponent(examId)}/seats/${encodeURIComponent(seatId)}/admit-card?format=json`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+}
+
+export async function downloadAdmitCardPdfBlob(
+  examId: string,
+  seatId: string,
+  token: string,
+): Promise<Blob> {
+  const res = await fetch(
+    `${SERVICE_URLS.api}/exams/${encodeURIComponent(examId)}/seats/${encodeURIComponent(seatId)}/admit-card`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.blob();
+}
+
+export async function fetchPublicStatus(): Promise<PublicExamStatus[]> {
+  const data = await fetchJson<{ exams: PublicExamStatus[] }>(`${SERVICE_URLS.api}/public/status`);
+  return data.exams;
+}
+
+export async function verifyAuditChain(examId: string): Promise<AuditChainVerification> {
+  return fetchJson<AuditChainVerification>(
+    `${SERVICE_URLS.api}/audit/${encodeURIComponent(examId)}/verify`,
+  );
+}
+
+export async function fetchForensicsHealth(): Promise<{
+  ok: boolean;
+  service: string;
+  ocrSupported: boolean;
+}> {
+  return fetchJson(`${SERVICE_URLS.forensics}/health`);
+}
+
+export async function fetchForensicsReports(): Promise<ForensicTraceReportDto[]> {
+  const data = await fetchJson<{ reports: ForensicTraceReportDto[] }>(
+    `${SERVICE_URLS.forensics}/forensics/reports`,
+  );
+  return data.reports;
+}
+
+export async function runForensicsTrace(payload: {
+  examId: string;
+  leakedText?: string;
+  leakedPdfBase64?: string;
+  accusedSeatId?: string;
+  mimeType?: string;
+}): Promise<ForensicTraceReportDto> {
+  return fetchJson<ForensicTraceReportDto>(`${SERVICE_URLS.forensics}/forensics/trace`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function downloadForensicReportPdfBlob(report: ForensicTraceReportDto): Promise<Blob> {
+  const res = await fetch(`${SERVICE_URLS.forensics}/forensics/report-pdf`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ report }),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.blob();
+}
+
+export async function verifyForensicClaim(payload: {
+  examId: string;
+  centreId: string;
+  seatId: string;
+  codewordDigest: string;
+  proof: string[];
+}): Promise<{ leafHash: string; verified: boolean; onChainVerified: boolean }> {
+  return fetchJson(`${SERVICE_URLS.forensics}/forensics/verify-claim`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function markExamAuditedOnChain(
+  examId: string,
+): Promise<{ examId: string; txHash: string; state: string }> {
+  return fetchJson(
+    `${SERVICE_URLS.forensics}/forensics/exams/${encodeURIComponent(examId)}/mark-audited`,
+    {
+      method: 'POST',
+    },
+  );
+}

@@ -78,3 +78,69 @@ No screen contains hardcoded results, constant confidence values, simulated prog
 | Key Slots Panel (5 Custodian Slots, Arrival Time, Verified / Rejected State) | Real relay mailbox messages decrypted & checked per slot against BN254 Feldman commitments & `CommitmentMerkleTree` | `apps/portal/src/pages/CentreConsolePage.tsx:362-421` | `services/centre-node/src/index.ts:210-330`, `services/relay/src/storage.ts:70-95` |
 | Hash & Merkle Verification Badges (`Commitment Merkle`, `Variant Merkle`, `Paper SHA-256`) | `commitmentMerkleVerified`, `variantMerkleVerified`, `paperHashVerified`, roots from `ExamRegistry.getExam()` | `apps/portal/src/pages/CentreConsolePage.tsx:300-325` | `services/centre-node/src/index.ts:390-440` |
 | Authenticated RAM Inspection | `POST :402c/console/unlock` -> `GET :402c/console/exams/:examId` | `apps/portal/src/pages/CentreConsolePage.tsx:73-77`, `100-126`, `437-479` | `services/centre-node/src/index.ts:490-544` |
+
+---
+
+## 6. Board Admin — Centres, Candidates & Seats (`/admin` — `apps/portal/src/pages/AdminPage.tsx`)
+
+| Displayed Value / Control | Live Source | Frontend Location (`file:line`) | Backend / Chain Origin (`file:line`) |
+| --- | --- | --- | --- |
+| Board SIWE / Staff Password + TOTP Auth | `POST :4002/console/unlock` -> `POST /auth/siwe/verify` or `POST /auth/staff/login` | `apps/portal/src/pages/AdminPage.tsx:136-175` | `services/api/src/index.ts:161-265`, `services/board-node/src/index.ts:489-515` |
+| Registered Centres Directory | `GET /centres` (`CentreRecord` in Postgres) | `apps/portal/src/pages/AdminPage.tsx:104-108` | `services/api/src/index.ts:292-297` |
+| Paginated, Filterable, Sortable Seat Roster | `GET /exams/:examId/seats` (`search`, `centreIndex`, `status`, `conflictOnly`, `sortBy`, `sortDir`, `page`) | `apps/portal/src/pages/AdminPage.tsx:109-134` | `services/api/src/index.ts` Phase 5 seats endpoint |
+| Candidate CSV Import & Conflict Validation | `POST /exams/:examId/candidates/import` (returns `importedCount`, `conflictCount`, `errors`, `generatedAdmitCodes`) | `apps/portal/src/pages/AdminPage.tsx:180-202` | `services/api/src/index.ts` CSV validator & conflict detector |
+| Attendance Marking (`present` / `absent`) | `PATCH /exams/:examId/seats/:seatId/attendance` | `apps/portal/src/pages/AdminPage.tsx:204-219` | `services/api/src/index.ts` attendance handler |
+| Admit Card QR Modal & `pdf-lib` PDF | `GET /exams/:examId/seats/:seatId/admit-card?format=json` & binary PDF (`qrcode` + `pdf-lib` + HMAC token) | `apps/portal/src/pages/AdminPage.tsx:221-247` | `services/api/src/index.ts` admit card generator |
+
+---
+
+## 7. Candidate CBT Exam Client (`apps/exam-client` — served by `centre-node` `:4021..4023/exam-client/` & `:5174`)
+
+| Displayed Value / Control | Live Source | Frontend Location (`file:line`) | Backend / Chain Origin (`file:line`) |
+| --- | --- | --- | --- |
+| Candidate Login (`seatId + admitCode`) | `POST :402c/cbt/login` (verified via API `CandidateSeat` hash, issued short-lived CBT JWT) | `apps/exam-client/src/App.tsx:255-315` | `services/centre-node/src/index.ts` CBT login handler, `services/api/src/index.ts` |
+| RAM-Only Decrypted Paper + Per-Seat Marks | `GET :402c/cbt/paper?examId=...` (`injectSeatMarkIntoSection` adds zero-width payload per seat; `correctOptionId` stripped) | `apps/exam-client/src/App.tsx:100-175` | `services/centre-node/src/index.ts`, `packages/watermark/src/variant.ts:515-544` |
+| Exam Countdown Timer | On-chain `endTime` vs `ChainBadge` `blockTimestampSec` | `apps/exam-client/src/App.tsx:380-405` | `ExamRegistry.getExam()` + RPC `:8545` |
+| Auto-Save, Flag Review, Section Resume | `POST :402c/cbt/event` persisted in centre RAM session map + restored via `GET /cbt/paper` on refresh | `apps/exam-client/src/App.tsx:200-250` | `services/centre-node/src/index.ts` CBT event store |
+| Auto-Scoring & Batched `AuditLog` Anchor | `POST :402c/cbt/submit` scores against RAM per-variant answer key, anchors Merkle root on `AuditLog` (`LOG_TYPE_SESSION=0`), posts summary to API | `apps/exam-client/src/App.tsx:318-360` | `services/centre-node/src/index.ts`, `contracts/contracts/AuditLog.sol:38-55` |
+
+---
+
+## 8. Print Station (`apps/print-station` — `:5175`)
+
+| Displayed Value / Control | Live Source | Frontend Location (`file:line`) | Backend / Chain Origin (`file:line`) |
+| --- | --- | --- | --- |
+| RAM Unseal from Centre Node | `POST :402c/console/unlock` -> `GET :402c/console/exams/:examId` (`sections` + `seatMarks`) | `apps/print-station/src/App.tsx:157-210` | `services/centre-node/src/index.ts` authenticated console |
+| Print Operator Auth & Seat List | `POST /auth/staff/login` (password + TOTP) -> `GET /exams/:examId/seats` | `apps/print-station/src/App.tsx:212-260` | `services/api/src/index.ts` |
+| Offline Per-Seat `pdf-lib` Generation | In-browser `generateSeatExamPdf()` (deterministic layout/spacing marks + order/option marks + `sha256` hash) | `apps/print-station/src/lib/pdf.ts:1-145` | RAM-only (`apps/print-station/src/App.tsx:265-340`) |
+| Printed vs Present Reconciliation | Compares local printed copy count & API `printedAt` against `attendanceStatus` | `apps/print-station/src/App.tsx:380-415`, `895-944` | `services/api/src/index.ts` |
+| On-Chain Print Batch Anchor & Abort Cancel | `POST :402c/print/anchor-batch` (`AuditLog.anchorBatch`, `LOG_TYPE_PRINT=1`) & `ExamRegistry.state === Aborted` check | `apps/print-station/src/App.tsx:345-380`, `420-470` | `services/centre-node/src/index.ts`, `contracts/contracts/AuditLog.sol:38-55` |
+
+---
+
+## 9. Auditor Forensics Lab & `trace-report` CLI (`/audit/forensics` — `apps/portal/src/pages/ForensicsPage.tsx`, `services/forensics`)
+
+| Displayed Value / Control | Live Source | Frontend Location (`file:line`) | Backend / Chain Origin (`file:line`) |
+| --- | --- | --- | --- |
+| Honest OCR Status Notice & Image Reject | `GET :4003/health` (`ocrSupported: false`) + client/server `image/*` rejection | `apps/portal/src/pages/ForensicsPage.tsx:128-132`, `165-178` | `services/forensics/src/index.ts` health & input validator |
+| Post-Exam Tracing Reference Decryption & Trace | `POST :4003/forensics/trace` fetches `POST :4002/exams/:examId/release-tracing` (strictly after `Closed` & `endTime`), decrypts in RAM, parses PDF via `pdfjs-dist`, runs `traceLeak` | `apps/portal/src/pages/ForensicsPage.tsx:180-209` | `services/forensics/src/index.ts`, `services/board-node/src/index.ts:643-680`, `packages/watermark/src/tracer.ts:120-290` |
+| Ranked Suspects `SCORE` & Mark-Match `Heatmap` | `report.trace.rankedSuspects` (`score`, `flagged`, `layers`) | `apps/portal/src/pages/ForensicsPage.tsx:41-92`, `430-505` | `packages/watermark/src/tracer.ts` |
+| On-Chain Codeword Merkle Verification & Anti-Framing Check | `POST :4003/forensics/verify-claim` checks `verifyCodewordClaimLocally` + `MerkleVerifier.verifyLeaf` against `ExamRegistry.codewordMerkleRoot` | `apps/portal/src/pages/ForensicsPage.tsx:210-234`, `510-615` | `services/forensics/src/index.ts:65-110`, `410-438`, `contracts/contracts/MerkleVerifier.sol:11-17` |
+| Mark Exam Audited & JSON/PDF Exports | `POST :4003/forensics/exams/:examId/mark-audited` + `POST :4003/forensics/report-pdf` + CLI `services/forensics/src/cli.ts` | `apps/portal/src/pages/ForensicsPage.tsx:236-252`, `410-430` | `services/forensics/src/index.ts:440-465`, `services/forensics/src/cli.ts` |
+
+---
+
+## 10. Chain Explorer (`/explorer` — `apps/portal/src/pages/ChainExplorerPage.tsx`)
+
+| Displayed Value / Control | Live Source | Frontend Location (`file:line`) | Backend / Chain Origin (`file:line`) |
+| --- | --- | --- | --- |
+| Indexed Contract Events Table & `Timeline` | `GET /events?limit=100` (`ChainEvent` Postgres table) | `apps/portal/src/pages/ChainExplorerPage.tsx:38-42`, `80-95`, `210-265` | `services/api/src/index.ts:299-306`, `services/indexer/src/index.ts` |
+| `AuditLog` Rolling Hash Chain `Verify` Button | `GET /audit/:examId/verify` recomputes `solidityPackedKeccak256([prev, root, count, blockTimestamp])` across `AuditBatchRecord` and compares against `AuditLog.accumulators(examId, logType)` | `apps/portal/src/pages/ChainExplorerPage.tsx:58-78`, `120-170` | `services/api/src/index.ts` Phase 5 `/audit/:examId/verify`, `contracts/contracts/AuditLog.sol:22-56` |
+
+---
+
+## 11. Public Status Feed (`/public/status` — `apps/portal/src/pages/PublicStatusPage.tsx`)
+
+| Displayed Value / Control | Live Source | Frontend Location (`file:line`) | Backend / Chain Origin (`file:line`) |
+| --- | --- | --- | --- |
+| Non-Sensitive Public Lifecycle, Approvals & Commitments | `GET /public/status` (strict projection excluding keys, plaintext, candidates, and custodian identities) | `apps/portal/src/pages/PublicStatusPage.tsx:18-120` | `services/api/src/index.ts` `/public/status` |

@@ -304,6 +304,7 @@ test.describe('Phase 4 full multi-context portal workflow against real services'
       );
 
       // Custodians 1 & 2 deliver their encrypted shares now that contract is Released
+      await cust1Page.bringToFront();
       await cust1Page.getByTestId('custodian-deliver-btn').click();
       await expect(cust1Page.getByTestId('custodian-delivery-centre-0')).toContainText(
         'Delivered',
@@ -311,6 +312,7 @@ test.describe('Phase 4 full multi-context portal workflow against real services'
           timeout: 20_000,
         },
       );
+      await cust2Page.bringToFront();
       await cust2Page.getByTestId('custodian-deliver-btn').click();
       await expect(cust2Page.getByTestId('custodian-delivery-centre-0')).toContainText(
         'Delivered',
@@ -378,7 +380,8 @@ test.describe('Phase 4 full multi-context portal workflow against real services'
         'Variant Merkle: VERIFIED',
       );
 
-      // Axe accessibility check on Centre Vault
+      // Axe accessibility check on Centre Vault (after Unlock animation settles)
+      await centrePage.waitForTimeout(500);
       const axeCentre = await new AxeBuilder({ page: centrePage })
         .withTags(['wcag2a', 'wcag2aa'])
         .analyze();

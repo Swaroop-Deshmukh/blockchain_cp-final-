@@ -572,6 +572,89 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
     },
   );
 
+  // Re-encrypt and post custodian shares to a replacement centre node's current on-chain X25519 key
+  app.post(
+    '/exams/:examId/redeliver/:centreIndex',
+    { preHandler: requireConsoleSession },
+    async (req, reply) => {
+      const { examId, centreIndex } = req.params as { examId: string; centreIndex: string };
+      const targetCentre = Number(centreIndex);
+      try {
+        return await withSecrets(async (signer, xSk, myPubKeyHex) => {
+          const protocol = connectProtocol(signer, config.addresses);
+          const examIdBig = BigInt(examId);
+          const exam = (await protocol.examRegistry.getFunction('getExam')(examIdBig)) as {
+            state: bigint;
+            commitmentMerkleRoot: Hex32;
+          };
+          if (Number(exam.state) !== 3 && Number(exam.state) !== 4) {
+            throw new Error(
+              `Exam ${examId} must be Released or Running (state=${Number(exam.state)})`,
+            );
+          }
+          const approved = (await protocol.examRelease.getFunction('hasApproved')(
+            examIdBig,
+            identity.evmAddress,
+          )) as boolean;
+          if (!approved) {
+            throw new Error(`Custodian ${config.custodianNumber} has not approved exam ${examId}`);
+          }
+
+          const mbRes = await fetch(
+            `${config.relayUrl}/mailboxes/${myPubKeyHex}/messages?examId=${encodeURIComponent(examId)}&kind=board_to_custodian`,
+          );
+          if (!mbRes.ok) throw new Error(`Relay mailbox fetch failed: ${mbRes.status}`);
+          const { messages } = (await mbRes.json()) as RelayMailboxResponse;
+          const targetMsgs = messages.filter((m) => m.centreIndex === targetCentre);
+
+          const cInfo = (await protocol.custodyRegistry.getFunction('centres')(targetCentre)) as {
+            x25519PublicKey: `0x${string}`;
+            registered: boolean;
+          };
+          if (!cInfo.registered) throw new Error(`Centre ${targetCentre} not registered`);
+          const centrePub = hexToBytes(cInfo.x25519PublicKey);
+
+          let repostedSections = 0;
+          for (const msg of targetMsgs) {
+            const aadIn = utf8ToBytes(
+              `paperguard:b2c:${examId}:${msg.centreIndex}:${msg.sectionIndex}:${config.custodianNumber}`,
+            );
+            const plainBytes = eciesDecrypt(xSk, deserializeEciesFromRelay(msg.envelope), aadIn);
+            try {
+              const parsed = JSON.parse(bytesToUtf8(plainBytes)) as BoardToCustodianPayload;
+              const outAad = utf8ToBytes(
+                `paperguard:c2c:${examId}:${parsed.centreIndex}:${parsed.sectionIndex}:${parsed.share.index}`,
+              );
+              const outEnvelope = serializeEciesForRelay(
+                eciesEncrypt(centrePub, plainBytes, outAad),
+              );
+              const envHash = to0xHex(keccak256(utf8ToBytes(JSON.stringify(outEnvelope))));
+              await fetch(`${config.relayUrl}/mailboxes/${cInfo.x25519PublicKey}/messages`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({
+                  senderPubKeyHex: myPubKeyHex,
+                  examId,
+                  centreIndex: parsed.centreIndex,
+                  sectionIndex: parsed.sectionIndex,
+                  kind: 'custodian_to_centre',
+                  envelope: outEnvelope,
+                  deliveryHash: envHash,
+                }),
+              });
+              repostedSections++;
+            } finally {
+              zeroise(plainBytes);
+            }
+          }
+          return { examId, centreIndex: targetCentre, repostedSections };
+        });
+      } catch (err) {
+        return reply.code(400).send({ error: decodeContractError(err) });
+      }
+    },
+  );
+
   return {
     app,
     storage,

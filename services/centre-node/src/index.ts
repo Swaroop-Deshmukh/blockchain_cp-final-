@@ -1,6 +1,8 @@
+import fs from 'node:fs';
 import { JsonRpcProvider, NonceManager, Wallet } from 'ethers';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
+import fastifyStatic from '@fastify/static';
 import {
   connectProtocol,
   decodeContractError,
@@ -31,7 +33,11 @@ import {
   type Hex32,
   type SerializedAesGcm,
 } from '@paperguard/crypto';
-import type { RenderedSection } from '@paperguard/watermark';
+import {
+  injectSeatMarkIntoSection,
+  type RenderedSection,
+  type SeatMarkRecord,
+} from '@paperguard/watermark';
 import { CentreStorage } from './storage.js';
 
 interface ShareEnvelopePayload {
@@ -105,6 +111,7 @@ export interface DecryptedSectionPackage {
   centreId: string;
   sectionIndex: number;
   section: RenderedSection;
+  seatMarks?: SeatMarkRecord[];
 }
 
 export interface CentreNodeConfig {
@@ -115,7 +122,32 @@ export interface CentreNodeConfig {
   evmPrivateKeyHex?: `0x${string}`;
   rpcUrl: string;
   relayUrl: string;
+  apiUrl?: string;
+  examClientDistDir?: string;
   addresses: ProtocolAddresses;
+}
+
+interface CandidateRamSession {
+  examId: string;
+  seatId: string;
+  centreIndex: number;
+  candidateName: string;
+  answers: Record<string, string>;
+  flaggedIds: string[];
+  visitedIds: string[];
+  currentSectionIndex: number;
+  submitted: boolean;
+  scoreEarned?: number;
+  scoreTotal?: number;
+  answeredCount?: number;
+  batchTxHash?: string;
+  startedAt: string;
+}
+
+interface HashedSessionEvent {
+  eventHash: Hex32;
+  eventType: string;
+  timestamp: string;
 }
 
 export async function createCentreNode(config: CentreNodeConfig): Promise<{
@@ -554,6 +586,32 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
   await app.register(cors, { origin: true });
 
   const sessionTokens = new Set<string>();
+  const apiUrl = config.apiUrl ?? process.env.API_URL ?? 'http://127.0.0.1:4000';
+  const cbtTokens = new Map<string, { examId: string; seatId: string }>();
+  const candidateSessions = new Map<string, CandidateRamSession>();
+  const pendingSessionBatches = new Map<string, HashedSessionEvent[]>();
+
+  const isAuthorizedConsole = (authHeader: string | undefined): boolean => {
+    const expected = `Bearer ${config.consoleToken}`;
+    const rawToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const isLegacyToken =
+      Boolean(authHeader) &&
+      utf8ToBytes(authHeader!).length === utf8ToBytes(expected).length &&
+      constantTimeEqual(utf8ToBytes(authHeader!), utf8ToBytes(expected));
+    const isSessionToken = Boolean(rawToken) && sessionTokens.has(rawToken);
+    return isLegacyToken || isSessionToken;
+  };
+
+  if (config.examClientDistDir && fs.existsSync(config.examClientDistDir)) {
+    await app.register(fastifyStatic, {
+      root: config.examClientDistDir,
+      prefix: '/exam-client/',
+      decorateReply: false,
+    });
+    app.get('/exam-client', async (_req, reply) => {
+      return reply.redirect('/exam-client/');
+    });
+  }
 
   app.get('/health', async () => ({
     ok: true,
@@ -561,6 +619,7 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
     centreIndex: config.centreIndex,
     address: identity.evmAddress,
     x25519PublicKeyHex: identity.x25519PublicKeyHex,
+    cbtServed: Boolean(config.examClientDistDir && fs.existsSync(config.examClientDistDir)),
   }));
 
   app.get('/exams/:examId/slots', async (req, reply) => {
@@ -616,15 +675,7 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
 
   // Strictly authenticated console endpoint: ONLY place decrypted paper is returned
   app.get('/console/exams/:examId', async (req, reply) => {
-    const auth = req.headers.authorization;
-    const expected = `Bearer ${config.consoleToken}`;
-    const rawToken = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-    const isLegacyToken =
-      Boolean(auth) &&
-      utf8ToBytes(auth!).length === utf8ToBytes(expected).length &&
-      constantTimeEqual(utf8ToBytes(auth!), utf8ToBytes(expected));
-    const isSessionToken = Boolean(rawToken) && sessionTokens.has(rawToken);
-    if (!isLegacyToken && !isSessionToken) {
+    if (!isAuthorizedConsole(req.headers.authorization)) {
       return reply.code(401).send({ error: 'Unauthorized: valid centre console token required' });
     }
 
@@ -633,11 +684,448 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
     if (!map) {
       return reply.code(404).send({ error: 'Exam not assembled in centre memory yet' });
     }
+    const sections = Array.from(map.values());
+    const seatMarks = sections[0]?.seatMarks ?? [];
     return {
       examId,
       centreIndex: config.centreIndex,
-      sections: Array.from(map.values()),
+      sections,
+      seatMarks,
     };
+  });
+
+  // Candidate CBT routes (served strictly from RAM, zero secrets/answers leaked to candidate)
+  app.post('/cbt/login', async (req, reply) => {
+    const body = (req.body ?? {}) as { examId?: string; seatId?: string; admitCode?: string };
+    if (!body.examId || !body.seatId || !body.admitCode) {
+      return reply.code(400).send({ error: 'examId, seatId, and admitCode are required' });
+    }
+
+    const authRes = await fetch(`${apiUrl}/auth/candidate/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ examId: body.examId, seatId: body.seatId, admitCode: body.admitCode }),
+    });
+    if (!authRes.ok) {
+      const errBody = (await authRes.json().catch(() => ({}))) as { error?: string };
+      return reply
+        .code(authRes.status)
+        .send({ error: errBody.error ?? 'Candidate login rejected' });
+    }
+
+    const cand = (await authRes.json()) as {
+      examId: string;
+      centreIndex: number;
+      seatId: string;
+      candidateName: string;
+    };
+    if (cand.centreIndex !== config.centreIndex) {
+      return reply.code(403).send({
+        error: `Seat ${cand.seatId} belongs to Centre ${cand.centreIndex + 1}, not Centre ${config.centreIndex + 1}`,
+      });
+    }
+
+    const map = inMemoryPapers.get(cand.examId);
+    if (!map || map.size === 0) {
+      return reply.code(409).send({
+        error: 'Centre vault is still locked; paper has not been decrypted into RAM yet',
+      });
+    }
+
+    const protocol = connectProtocol(provider, config.addresses);
+    const exam = (await protocol.examRegistry.getFunction('getExam')(BigInt(cand.examId))) as {
+      state: bigint;
+      startTime: bigint;
+      endTime: bigint;
+    };
+    const stateNum = Number(exam.state);
+    if (stateNum !== 3 && stateNum !== 4) {
+      return reply
+        .code(403)
+        .send({ error: `Exam #${cand.examId} cannot accept candidates in state=${stateNum}` });
+    }
+
+    const cbtToken = bytesToHex(randomBytes(24));
+    cbtTokens.set(cbtToken, { examId: cand.examId, seatId: cand.seatId });
+
+    const sessionKey = `${cand.examId}:${cand.seatId}`;
+    let sess = candidateSessions.get(sessionKey);
+    if (!sess) {
+      sess = {
+        examId: cand.examId,
+        seatId: cand.seatId,
+        centreIndex: config.centreIndex,
+        candidateName: cand.candidateName,
+        answers: {},
+        flaggedIds: [],
+        visitedIds: [],
+        currentSectionIndex: 0,
+        submitted: false,
+        startedAt: new Date().toISOString(),
+      };
+      candidateSessions.set(sessionKey, sess);
+    }
+
+    const evTs = new Date().toISOString();
+    const list = pendingSessionBatches.get(cand.examId) ?? [];
+    list.push({
+      eventHash: to0xHex(
+        sha256(
+          utf8ToBytes(
+            JSON.stringify({
+              examId: cand.examId,
+              centreIndex: config.centreIndex,
+              seatId: cand.seatId,
+              eventType: 'login',
+              timestamp: evTs,
+            }),
+          ),
+        ),
+      ),
+      eventType: 'login',
+      timestamp: evTs,
+    });
+    pendingSessionBatches.set(cand.examId, list);
+
+    return {
+      ok: true,
+      token: cbtToken,
+      examId: cand.examId,
+      centreIndex: config.centreIndex,
+      seatId: cand.seatId,
+      candidateName: cand.candidateName,
+      examState: stateNum,
+      startTime: Number(exam.startTime),
+      endTime: Number(exam.endTime),
+    };
+  });
+
+  app.get('/cbt/paper', async (req, reply) => {
+    const auth = req.headers.authorization;
+    const tok = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const tokenMeta = tok ? cbtTokens.get(tok) : undefined;
+    if (!tokenMeta) {
+      return reply.code(401).send({ error: 'Invalid or expired CBT candidate token' });
+    }
+
+    const sess = candidateSessions.get(`${tokenMeta.examId}:${tokenMeta.seatId}`);
+    if (!sess) return reply.code(404).send({ error: 'Candidate session not found' });
+
+    const map = inMemoryPapers.get(tokenMeta.examId);
+    if (!map || map.size === 0) {
+      return reply.code(409).send({ error: 'Paper not assembled in centre RAM' });
+    }
+
+    const protocol = connectProtocol(provider, config.addresses);
+    const exam = (await protocol.examRegistry.getFunction('getExam')(BigInt(tokenMeta.examId))) as {
+      state: bigint;
+      startTime: bigint;
+      endTime: bigint;
+    };
+    const latestBlock = await provider.getBlock('latest');
+    const chainNowSec = Number(latestBlock?.timestamp ?? Math.floor(Date.now() / 1000));
+    const stateNum = Number(exam.state);
+
+    if (stateNum !== 4) {
+      return {
+        status: stateNum === 3 ? 'waiting_start' : 'closed',
+        examId: tokenMeta.examId,
+        centreIndex: config.centreIndex,
+        seatId: tokenMeta.seatId,
+        candidateName: sess.candidateName,
+        examState: stateNum,
+        startTime: Number(exam.startTime),
+        endTime: Number(exam.endTime),
+        chainNowSec,
+        savedState: {
+          answers: sess.answers,
+          flaggedIds: sess.flaggedIds,
+          visitedIds: sess.visitedIds,
+          currentSectionIndex: sess.currentSectionIndex,
+          submitted: sess.submitted,
+          scoreEarned: sess.scoreEarned,
+          scoreTotal: sess.scoreTotal,
+        },
+        sections: [],
+      };
+    }
+
+    const rawSections = Array.from(map.values()).sort((a, b) => a.sectionIndex - b.sectionIndex);
+    const seatMark = rawSections[0]?.seatMarks?.find((m) => m.seatId === tokenMeta.seatId);
+    const zwPayload = seatMark?.zeroWidthPayload ?? '';
+
+    const candidateSections = rawSections.map((pkg, idx) => {
+      const markedSec = idx === 0 ? injectSeatMarkIntoSection(pkg.section, zwPayload) : pkg.section;
+      return {
+        id: markedSec.id,
+        title: markedSec.title,
+        questions: markedSec.questions.map((q) => ({
+          id: q.id,
+          stem: q.stem,
+          options: q.options,
+          marks: q.marks,
+        })),
+      };
+    });
+
+    return {
+      status: 'running',
+      examId: tokenMeta.examId,
+      centreIndex: config.centreIndex,
+      seatId: tokenMeta.seatId,
+      candidateName: sess.candidateName,
+      seatCodewordDigest: seatMark
+        ? to0xHex(sha256(utf8ToBytes(seatMark.seatCodewordHex))).slice(0, 18)
+        : null,
+      examState: stateNum,
+      startTime: Number(exam.startTime),
+      endTime: Number(exam.endTime),
+      chainNowSec,
+      sections: candidateSections,
+      savedState: {
+        answers: sess.answers,
+        flaggedIds: sess.flaggedIds,
+        visitedIds: sess.visitedIds,
+        currentSectionIndex: sess.currentSectionIndex,
+        submitted: sess.submitted,
+        scoreEarned: sess.scoreEarned,
+        scoreTotal: sess.scoreTotal,
+        batchTxHash: sess.batchTxHash,
+      },
+    };
+  });
+
+  app.post('/cbt/event', async (req, reply) => {
+    const auth = req.headers.authorization;
+    const tok = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const tokenMeta = tok ? cbtTokens.get(tok) : undefined;
+    if (!tokenMeta) {
+      return reply.code(401).send({ error: 'Invalid or expired CBT token' });
+    }
+    const sess = candidateSessions.get(`${tokenMeta.examId}:${tokenMeta.seatId}`);
+    if (!sess) return reply.code(404).send({ error: 'Session not found' });
+    if (sess.submitted) return reply.code(400).send({ error: 'Exam already submitted' });
+
+    const body = (req.body ?? {}) as {
+      type: 'section_view' | 'save_answer' | 'flag_toggle' | 'clear_response';
+      sectionIndex?: number;
+      questionId?: string;
+      optionId?: string;
+      flagged?: boolean;
+    };
+
+    if (typeof body.sectionIndex === 'number') {
+      sess.currentSectionIndex = body.sectionIndex;
+    }
+    if (body.questionId) {
+      if (!sess.visitedIds.includes(body.questionId)) {
+        sess.visitedIds.push(body.questionId);
+      }
+      if (body.type === 'save_answer' && body.optionId) {
+        sess.answers[body.questionId] = body.optionId;
+      } else if (body.type === 'clear_response') {
+        delete sess.answers[body.questionId];
+      } else if (body.type === 'flag_toggle') {
+        const has = sess.flaggedIds.includes(body.questionId);
+        const want = body.flagged ?? !has;
+        if (want && !has) sess.flaggedIds.push(body.questionId);
+        if (!want && has) sess.flaggedIds = sess.flaggedIds.filter((id) => id !== body.questionId);
+      }
+    }
+
+    const evTs = new Date().toISOString();
+    const batchList = pendingSessionBatches.get(tokenMeta.examId) ?? [];
+    batchList.push({
+      eventHash: to0xHex(
+        sha256(
+          utf8ToBytes(
+            JSON.stringify({
+              examId: tokenMeta.examId,
+              centreIndex: config.centreIndex,
+              seatId: tokenMeta.seatId,
+              eventType: body.type,
+              questionId: body.questionId ?? null,
+              sectionIndex: body.sectionIndex ?? null,
+              timestamp: evTs,
+            }),
+          ),
+        ),
+      ),
+      eventType: body.type,
+      timestamp: evTs,
+    });
+    pendingSessionBatches.set(tokenMeta.examId, batchList);
+
+    return { ok: true, savedAnswersCount: Object.keys(sess.answers).length };
+  });
+
+  app.post('/cbt/submit', async (req, reply) => {
+    const auth = req.headers.authorization;
+    const tok = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const tokenMeta = tok ? cbtTokens.get(tok) : undefined;
+    if (!tokenMeta) {
+      return reply.code(401).send({ error: 'Invalid or expired CBT token' });
+    }
+    const sess = candidateSessions.get(`${tokenMeta.examId}:${tokenMeta.seatId}`);
+    if (!sess) return reply.code(404).send({ error: 'Session not found' });
+
+    const map = inMemoryPapers.get(tokenMeta.examId);
+    if (!map) return reply.code(409).send({ error: 'Paper not assembled in RAM' });
+
+    if (sess.submitted) {
+      return {
+        submitted: true,
+        scoreEarned: sess.scoreEarned ?? 0,
+        scoreTotal: sess.scoreTotal ?? 0,
+        answeredCount: sess.answeredCount ?? 0,
+        batchTxHash: sess.batchTxHash,
+      };
+    }
+
+    let scoreEarned = 0;
+    let scoreTotal = 0;
+    let answeredCount = 0;
+    for (const pkg of map.values()) {
+      for (const q of pkg.section.questions) {
+        const marks = q.marks ?? 1;
+        scoreTotal += marks;
+        const chosen = sess.answers[q.id];
+        if (chosen !== undefined) {
+          answeredCount++;
+          if (chosen === q.correctOptionId) {
+            scoreEarned += marks;
+          }
+        }
+      }
+    }
+
+    const submitTs = new Date().toISOString();
+    const events = pendingSessionBatches.get(tokenMeta.examId) ?? [];
+    events.push({
+      eventHash: to0xHex(
+        sha256(
+          utf8ToBytes(
+            JSON.stringify({
+              examId: tokenMeta.examId,
+              centreIndex: config.centreIndex,
+              seatId: tokenMeta.seatId,
+              eventType: 'submit',
+              answeredCount,
+              timestamp: submitTs,
+            }),
+          ),
+        ),
+      ),
+      eventType: 'submit',
+      timestamp: submitTs,
+    });
+
+    const leaves = events.map((e) => utf8ToBytes(e.eventHash));
+    const tree = StandardMerkleTree.fromEncodedLeaves(leaves);
+    pendingSessionBatches.set(tokenMeta.examId, []);
+
+    const anchorRes = await withSecrets(async (signer) => {
+      const protocol = connectProtocol(signer, config.addresses);
+      const tx = await protocol.auditLog.getFunction('anchorBatch')(
+        BigInt(tokenMeta.examId),
+        0,
+        tree.root,
+        leaves.length,
+      );
+      await tx.wait();
+      return { txHash: tx.hash as string, batchMerkleRoot: tree.root, itemCount: leaves.length };
+    });
+
+    sess.submitted = true;
+    sess.scoreEarned = scoreEarned;
+    sess.scoreTotal = scoreTotal;
+    sess.answeredCount = answeredCount;
+    sess.batchTxHash = anchorRes.txHash;
+
+    // Best-effort non-secret score report to API DB (no answers or plaintext)
+    await fetch(`${apiUrl}/exams/${encodeURIComponent(tokenMeta.examId)}/submissions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        centreIndex: config.centreIndex,
+        seatId: tokenMeta.seatId,
+        scoreEarned,
+        scoreTotal,
+        answeredCount,
+      }),
+    }).catch(() => {});
+
+    return {
+      submitted: true,
+      scoreEarned,
+      scoreTotal,
+      answeredCount,
+      ...anchorRes,
+    };
+  });
+
+  // Replacement terminal unlock enforcing identical >=3 threshold rule
+  app.post('/cbt/replacement-unlock', async (req, reply) => {
+    const body = (req.body ?? {}) as { examId?: string };
+    if (!body.examId) return reply.code(400).send({ error: 'examId is required' });
+    inMemoryPapers.delete(body.examId);
+    try {
+      const assembled = await assembleExam(body.examId);
+      return {
+        unlocked: true,
+        thresholdEnforced: 3,
+        ...assembled,
+      };
+    } catch (err) {
+      return reply.code(400).send({ error: decodeContractError(err) });
+    }
+  });
+
+  // Anchor a Print Station job batch on AuditLog (logType = 1)
+  app.post('/print/anchor-batch', async (req, reply) => {
+    if (!isAuthorizedConsole(req.headers.authorization)) {
+      return reply.code(401).send({ error: 'Unauthorized: valid centre console token required' });
+    }
+    const body = (req.body ?? {}) as {
+      examId?: string;
+      jobRecords?: Array<{
+        seatId: string;
+        pdfHash: string;
+        operator: string;
+        copies: number;
+        status: string;
+        timestamp: string;
+      }>;
+    };
+    if (!body.examId || !Array.isArray(body.jobRecords) || body.jobRecords.length === 0) {
+      return reply.code(400).send({ error: 'examId and non-empty jobRecords are required' });
+    }
+    try {
+      const leaves = body.jobRecords.map((r) => utf8ToBytes(JSON.stringify(r)));
+      const tree = StandardMerkleTree.fromEncodedLeaves(leaves);
+      const res = await withSecrets(async (signer) => {
+        const protocol = connectProtocol(signer, config.addresses);
+        const exam = (await protocol.examRegistry.getFunction('getExam')(BigInt(body.examId!))) as {
+          state: bigint;
+        };
+        const tx = await protocol.auditLog.getFunction('anchorBatch')(
+          BigInt(body.examId!),
+          1,
+          tree.root,
+          leaves.length,
+        );
+        await tx.wait();
+        return {
+          txHash: tx.hash as string,
+          batchMerkleRoot: tree.root,
+          itemCount: leaves.length,
+          examState: Number(exam.state),
+        };
+      });
+      return res;
+    } catch (err) {
+      return reply.code(400).send({ error: decodeContractError(err) });
+    }
   });
 
   return {

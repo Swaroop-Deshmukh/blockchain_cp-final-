@@ -11,6 +11,7 @@ import {
   CommitmentMerkleTree,
   StandardMerkleTree,
   aes256GcmEncrypt,
+  bytesToHex,
   eciesEncrypt,
   feldmanSplitBytes,
   hashStandardLeaf,
@@ -252,6 +253,7 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
                 centreId: v.centreId,
                 sectionIndex,
                 section,
+                seatMarks: sectionIndex === 0 ? v.seatMarks : undefined,
               }),
             );
             sensitiveBuffers.push(key, variantBytes);
@@ -484,6 +486,35 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
     boardAddress: identity.evmAddress,
   }));
 
+  app.post('/console/unlock', async (req, reply) => {
+    const body = (req.body ?? {}) as { passphrase?: string; siweMessage?: string };
+    if (!body.passphrase || typeof body.passphrase !== 'string') {
+      return reply.code(400).send({ error: 'Passphrase is required' });
+    }
+    try {
+      const check = await loadOrCreateNodeKeystore({
+        keystorePath: storage.keystorePath,
+        passphrase: body.passphrase,
+        kdf: 'scrypt',
+      });
+      let siweSignature: string | undefined;
+      const mat = await check.unlockSecrets();
+      try {
+        if (body.siweMessage) {
+          siweSignature = await new Wallet(mat.evmPrivateKeyHex).signMessage(body.siweMessage);
+        }
+      } finally {
+        mat.evmPrivateKeyHex = '0x0';
+        mat.x25519SecretKeyHex = '0x0';
+        mat.tracingMasterKeyHex = undefined;
+      }
+      const token = bytesToHex(randomBytes(24));
+      return { ok: true, token, address: identity.evmAddress, siweSignature };
+    } catch {
+      return reply.code(401).send({ error: 'Invalid board keystore passphrase' });
+    }
+  });
+
   app.get('/exams/records', async () => ({
     records: storage.loadAllPublicExamRecords(),
   }));
@@ -607,6 +638,66 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
       }
     });
   }
+
+  // Strictly post-exam: releases encrypted tracing reference + ephemeral verification key ONLY after Closed & endTime
+  app.post('/exams/:examId/release-tracing', async (req, reply) => {
+    const { examId } = req.params as { examId: string };
+    const encRef = storage.loadEncryptedTracingReference(examId);
+    if (!encRef) {
+      return reply
+        .code(404)
+        .send({ error: `No encrypted tracing reference found for exam ${examId}` });
+    }
+    try {
+      return await withBoardSigner(async (signer, tracingKey) => {
+        const protocol = connectProtocol(signer, config.addresses);
+        const examIdBig = BigInt(examId);
+        const exam = (await protocol.examRegistry.getFunction('getExam')(examIdBig)) as {
+          state: bigint;
+          endTime: bigint;
+          tracingReferenceHash: Hex32;
+          paperHash: Hex32;
+        };
+        const stateNum = Number(exam.state);
+        if (stateNum !== 5 && stateNum !== 7) {
+          return reply.code(403).send({
+            error: `Tracing reference locked until exam is Closed/Audited (state=${stateNum})`,
+          });
+        }
+        const latestBlock = await provider.getBlock('latest');
+        const chainNow = Number(latestBlock?.timestamp ?? 0);
+        if (chainNow < Number(exam.endTime)) {
+          return reply.code(403).send({
+            error: `ExamNotEnded: chainTime=${chainNow} < endTime=${Number(exam.endTime)}`,
+          });
+        }
+
+        const tracingReferenceHash = to0xHex(sha256(utf8ToBytes(JSON.stringify(encRef))));
+        let publishTxHash: string | undefined;
+        if (exam.tracingReferenceHash === '0x' + '00'.repeat(32)) {
+          const secDigest = to0xHex(sha256(utf8ToBytes(`${examId}:${exam.paperHash}`)));
+          const tx = await protocol.examRegistry.getFunction('publishPostExamVerification')(
+            examIdBig,
+            0,
+            secDigest,
+            tracingReferenceHash,
+          );
+          publishTxHash = tx.hash;
+          await tx.wait();
+        }
+
+        return {
+          examId,
+          tracingReferenceHash,
+          publishTxHash,
+          encryptedReference: encRef,
+          tracingKeyHex: to0xHex(tracingKey),
+        };
+      });
+    } catch (err) {
+      return reply.code(400).send({ error: decodeContractError(err) });
+    }
+  });
 
   return {
     app,

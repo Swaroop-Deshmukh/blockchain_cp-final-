@@ -17,6 +17,7 @@ import {
   EmptyState,
   LiveFeed,
   ProgressRing,
+  Skeleton,
   StatTile,
   type ChainStatus,
   type LiveFeedEntry,
@@ -34,6 +35,7 @@ export interface OverviewPageProps {
   role: Role;
   chainStatus: ChainStatus;
   exams: ApiExamRecord[];
+  examsLoading?: boolean;
   examsError: Error | null;
   activeExam: ApiExamRecord | null;
   onSelectExam: (examId: string) => void;
@@ -81,6 +83,7 @@ export function OverviewPage({
   role,
   chainStatus,
   exams,
+  examsLoading = false,
   examsError,
   activeExam,
   onSelectExam,
@@ -279,7 +282,12 @@ export function OverviewPage({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {(centresQuery.data ?? []).length === 0 ? (
+            {centresQuery.isLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : (centresQuery.data ?? []).length === 0 ? (
               <EmptyState
                 title="No registered centres found"
                 description="Run bootstrap/seed or register centres on CustodyRegistry."
@@ -337,7 +345,12 @@ export function OverviewPage({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {exams.length === 0 ? (
+          {examsLoading ? (
+            <div className="space-y-2">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : exams.length === 0 ? (
             <EmptyState
               title="No exams anchored on chain yet"
               description="Use the Board Exam Wizard to upload a paper, run BN254 Feldman splitting, and lock an exam."
