@@ -28,15 +28,15 @@ Raw reporter output saved at [`docs/gas-report.txt`](./gas-report.txt).
 
 | Operation | Iterations | Mean (ms) | p50 (ms) | p95 (ms) |
 |---|---:|---:|---:|---:|
-| `sha256_5mb` | 20 | 21.592 | 21.382 | 25.246 |
-| `aes256GcmEncrypt_5mb` | 15 | 89.887 | 87.807 | 99.173 |
-| `aes256GcmDecrypt_5mb` | 15 | 86.555 | 85.185 | 92.827 |
-| `feldmanSplit_n5_t3` | 25 | 4.356 | 4.176 | 5.115 |
-| `feldmanVerifyShare` | 25 | 29.676 | 29.569 | 31.233 |
-| `feldmanCombine_t3` | 25 | 0.036 | 0.016 | 0.087 |
-| `eciesEncrypt` | 50 | 3.261 | 3.217 | 3.784 |
-| `eciesDecrypt` | 50 | 3.164 | 3.156 | 3.46 |
-| `merkleTree36` | 40 | 0.347 | 0.311 | 0.543 |
+| `sha256_5mb` | 20 | 21.926 | 22.078 | 24.816 |
+| `aes256GcmEncrypt_5mb` | 15 | 83.504 | 81.861 | 96.173 |
+| `aes256GcmDecrypt_5mb` | 15 | 85.093 | 84.338 | 94.454 |
+| `feldmanSplit_n5_t3` | 25 | 4.647 | 4.567 | 5.498 |
+| `feldmanVerifyShare` | 25 | 29.997 | 29.652 | 32.559 |
+| `feldmanCombine_t3` | 25 | 0.036 | 0.016 | 0.093 |
+| `eciesEncrypt` | 50 | 3.26 | 3.1 | 4.479 |
+| `eciesDecrypt` | 50 | 3.128 | 3.049 | 3.606 |
+| `merkleTree36` | 40 | 0.325 | 0.304 | 0.385 |
 
 ## 3. Fastify + PostgreSQL + Redis API Latency
 
@@ -44,9 +44,9 @@ Raw reporter output saved at [`docs/gas-report.txt`](./gas-report.txt).
 
 | Endpoint | Requests | Mean (ms) | p50 (ms) | p95 (ms) |
 |---|---:|---:|---:|---:|
-| `GET /health` | 50 | 1.748 | 1.504 | 3.072 |
-| `GET /exams` | 50 | 1.246 | 1.208 | 1.562 |
-| `GET /centres` | 50 | 1.226 | 1.072 | 1.536 |
-| `GET /events` | 50 | 1.793 | 1.689 | 2.339 |
-| `GET /public/status` | 50 | 1.129 | 1.087 | 1.525 |
-| `POST /auth/siwe/nonce` | 50 | 1.209 | 1.135 | 1.859 |
+| `GET /health` | 50 | 2.189 | 1.87 | 3.897 |
+| `GET /exams` | 50 | 1.607 | 1.532 | 2.142 |
+| `GET /centres` | 50 | 1.651 | 1.62 | 2.082 |
+| `GET /events` | 50 | 2.569 | 2.411 | 3.939 |
+| `GET /public/status` | 50 | 1.543 | 1.428 | 2.197 |
+| `POST /auth/siwe/nonce` | 50 | 1.314 | 1.251 | 1.654 |

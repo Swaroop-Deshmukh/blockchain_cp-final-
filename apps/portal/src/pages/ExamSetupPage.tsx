@@ -52,44 +52,92 @@ export interface ExamSetupPageProps {
 }
 
 function createSampleSchemaTemplate(examId: string): ExamPaper {
+  const topics = [
+    'Thermodynamics',
+    'Electrostatics',
+    'Kinematics',
+    'Diffraction',
+    'Oscillation',
+    'Capacitance',
+    'Momentum',
+    'Refraction',
+    'Equilibrium',
+    'Magnetism',
+    'Conductance',
+    'Viscosity',
+    'Gravitation',
+    'Enthalpy',
+    'Resonance',
+    'Polarization',
+  ];
+  const namesA = ['Aarav', 'Bhavna', 'Chirag', 'Diya'];
+  const namesB = ['Gaurav', 'Hema', 'Ishaan', 'Jaya'];
+  const matsA = ['copper', 'quartz', 'cobalt', 'graphite'];
+  const matsB = ['silicon', 'bismuth', 'bronze', 'titanium'];
+
+  const buildQuestions = (startIdx: number, count: number) =>
+    Array.from({ length: count }, (_, offset) => {
+      const i = startIdx + offset;
+      const topic = topics[i % topics.length]!;
+      const val = 12 + i;
+      const person0 = namesA[i % namesA.length]!;
+      const person1 = namesB[i % namesB.length]!;
+      const mat0 = matsA[i % matsA.length]!;
+      const mat1 = matsB[i % matsB.length]!;
+      return {
+        id: `Q${i + 1}`,
+        stem: `In ${topic} trial ${101 + i}, {{person}} uses a {{material}} sensor to {{syn:compute}} the invariant value for parameter ${val}. Please {{syn:verify}} the result.`,
+        options: [
+          { id: 'A', text: `${val * 2} units (${topic} canonical)` },
+          { id: 'B', text: `${val * 3} units (${topic} scaled)` },
+          { id: 'C', text: `${val + 7} units (${topic} offset)` },
+          { id: 'D', text: `${val + 11} units (${topic} baseline)` },
+        ],
+        correctOptionId: 'A',
+        contentCases: [
+          {
+            id: 'case-00',
+            substitutions: { person: person0, material: mat0 },
+            correctOptionId: 'A',
+          },
+          {
+            id: 'case-01',
+            substitutions: { person: person1, material: mat0 },
+            correctOptionId: 'A',
+          },
+          {
+            id: 'case-10',
+            substitutions: { person: person0, material: mat1 },
+            correctOptionId: 'A',
+          },
+          {
+            id: 'case-11',
+            substitutions: { person: person1, material: mat1 },
+            correctOptionId: 'A',
+          },
+        ],
+        marks: 2,
+      };
+    });
+
   return {
     examId,
     title: 'Sample Assessment Schema Template',
     version: '1.0.0',
     synonymAllowlist: {
-      compute: ['calculate', 'compute', 'determine'],
-      velocity: ['speed', 'velocity'],
+      compute: ['calculate', 'compute'],
+      verify: ['determine', 'find'],
     },
     sections: [
       {
         id: 'sec-1',
-        title: 'Section A: Foundations',
-        questions: [
-          {
-            id: 'Q1',
-            stem: 'A vehicle moves at {{v}} m/s for {{t}} s. Please {{syn:compute}} the distance travelled.',
-            options: [
-              { id: 'A', text: '{{ans}} meters' },
-              { id: 'B', text: '{{alt1}} meters' },
-              { id: 'C', text: '{{alt2}} meters' },
-              { id: 'D', text: '{{alt3}} meters' },
-            ],
-            correctOptionId: 'A',
-            contentCases: [
-              {
-                id: 'case-0',
-                substitutions: { v: '12', t: '5', ans: '60', alt1: '48', alt2: '72', alt3: '36' },
-                correctOptionId: 'A',
-              },
-              {
-                id: 'case-1',
-                substitutions: { v: '15', t: '4', ans: '60', alt1: '50', alt2: '75', alt3: '45' },
-                correctOptionId: 'A',
-              },
-            ],
-            marks: 2,
-          },
-        ],
+        title: 'Section A: Applied Physics',
+        questions: buildQuestions(0, 8),
+      },
+      {
+        id: 'sec-2',
+        title: 'Section B: Analytical Systems',
+        questions: buildQuestions(8, 8),
       },
     ],
   };
@@ -108,9 +156,12 @@ export function ExamSetupPage({ chainStatus, exams, onSelectExam }: ExamSetupPag
   const { pushToast } = useToast();
   const queryClient = useQueryClient();
 
+  const [activeTab, setActiveTab] = React.useState('wizard');
   const [stepIdx, setStepIdx] = React.useState(0);
   const [examId, setExamId] = React.useState(() =>
-    String(202600 + (Math.floor(Date.now() / 1000) % 9000)),
+    exams.some((e) => e.examId === '202601')
+      ? String(202600 + (Math.floor(Date.now() / 1000) % 9000))
+      : '202601',
   );
   const [seatsCount, setSeatsCount] = React.useState(4);
   const [paperText, setPaperText] = React.useState('');
@@ -357,7 +408,7 @@ export function ExamSetupPage({ chainStatus, exams, onSelectExam }: ExamSetupPag
         </Badge>
       </div>
 
-      <Tabs defaultValue="wizard">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="wizard">Exam Setup Wizard</TabsTrigger>
           <TabsTrigger value="registry">Exam Directory ({exams.length})</TabsTrigger>
@@ -826,6 +877,17 @@ export function ExamSetupPage({ chainStatus, exams, onSelectExam }: ExamSetupPag
                         {jobSnapshot.result.txHashes.map((txh, i) => (
                           <CodeHash key={txh} value={txh} label={`TX#${i + 1}`} />
                         ))}
+                      </div>
+                      <div className="pt-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          data-testid="goto-lifecycle-tab-btn"
+                          onClick={() => setActiveTab('registry')}
+                        >
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Open Lifecycle Controls (Window / Start / Close)</span>
+                        </Button>
                       </div>
                     </div>
                   )}

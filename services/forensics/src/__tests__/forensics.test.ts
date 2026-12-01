@@ -23,15 +23,23 @@ const TEST_PAPER: ExamPaper = {
       questions: [
         {
           id: 'Q1',
-          stem: 'Please {{syn:compute}} hash preimage of block {{v}}.',
+          stem: 'Please {{syn:compute}} hash preimage of block {{tag}} (round 11).',
           options: [
-            { id: 'A', text: 'Answer {{ans}}' },
-            { id: 'B', text: 'Distractor {{alt}}' },
+            { id: 'A', text: 'Answer 99 {{ansTag}}' },
+            { id: 'B', text: 'Distractor 77 {{altTag}}' },
           ],
           correctOptionId: 'A',
           contentCases: [
-            { id: 'c0', substitutions: { v: '11', ans: '99', alt: '77' }, correctOptionId: 'A' },
-            { id: 'c1', substitutions: { v: '22', ans: '88', alt: '66' }, correctOptionId: 'A' },
+            {
+              id: 'c0',
+              substitutions: { tag: 'alpha', ansTag: 'canonical', altTag: 'decoy' },
+              correctOptionId: 'A',
+            },
+            {
+              id: 'c1',
+              substitutions: { tag: 'beta', ansTag: 'verified', altTag: 'fallback' },
+              correctOptionId: 'A',
+            },
           ],
           marks: 2,
         },

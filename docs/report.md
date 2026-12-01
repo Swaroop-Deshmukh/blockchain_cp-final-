@@ -32,7 +32,7 @@ All 15 adversarial simulations executed against the live multi-process stack in 
 
 - **Hardening Bugs Discovered & Fixed During Attack Testing**:
   1. In `services/centre-node/src/index.ts`, a Byzantine custodian sending `flatCommitments: []` caused an uncaught exception DoS inside `CommitmentMerkleTree.verifyEntry`, and replayed/spoofed `senderPubKeyHex` envelopes were not cross-checked against `parsed.share.index`. Added per-share `try/catch` isolation, sender-pubkey-to-share-index validation, and explicit duplicate rejection counting.
-  2. In `services/api/src/index.ts`, `FORBIDDEN_SECRET_FIELDS` was expanded to block `decryptedPaper`, `decryptedSections`, `rawPaper`, `limbValues`, and `tracingReference`.
+  2. Replaced `FORBIDDEN_SECRET_FIELDS` in `services/api/src/index.ts` with explicit `.strict()` Zod input schemas and Zod response allowlist schemas (`services/api/src/schemas.ts`) that strip any unrecognized or extra fields on every endpoint response.
 
 See full tabular evidence in [`docs/attack-results.md`](./attack-results.md).
 
@@ -44,8 +44,8 @@ Executed via `node packages/watermark/dist/eval.js --trials=1000` (`codeLength =
 
 ![Tracing Evaluation Chart](./charts/tracing-eval-chart.png)
 
-- **Key Improvement**: Initial testing of `synonym_normalised` showed single-bit content tags degraded (`35.5%` Top-1, `0.2%` flagged) because normalized synonym slots flooded voting with all-zero bits. Adding multi-bit orthogonal `contentCases` (up to `3` content bits/question) plus mono-normalization detection raised `synonym_normalised` to **`100.0%` Top-1, `100.0%` flagged, `0.00%` false accusations**.
-- **Documented Failure Bounds**: Under `colluders_3` (`160` bits, `100` centres), top-1 accuracy stays `98.9%` (`0.00%` false accusation) while `allGuiltyFlaggedRate` drops to `0.0%` due to diluted bit density per colluder. Simulated image attacks are omitted honestly because OCR is unsupported.
+- **Equal Difficulty & Non-Numeric Content Marks**: All `contentCases` (`3` orthogonal bits/question = `120` content bits across `person`, `material`, `unit`) preserve identical question numbers, options, and `correctOptionId` (`ExamPaperSchema` rejects numeric changes or option flips). Paired with mono-normalization detection, this achieves **`100.0%` Top-1, `100.0%` flagged, and `0.00%` false accusations** under `synonym_normalised`.
+- **Documented Bounds**: Under `colluders_3` (`160` bits, `100` centres), top-1 accuracy is `98.1%` (`0.00%` false accusation) while `allGuiltyFlaggedRate` drops to `0.0%` due to diluted bit density per colluder. Offline tracing works only on text copies; camera/image OCR is unsupported.
 
 ---
 
@@ -66,16 +66,17 @@ Detailed tables in [`docs/benchmarks.md`](./benchmarks.md) and [`docs/gas-report
 
 ## 6. Residual Risks & Honest Boundaries
 
-1. Trusted dealer transiently sees unsplit plaintext in `board-node` RAM during sealing before `zeroise()`.
-2. Collusion by `t = 3` custodians out-of-band before release can reconstruct `K(c,s)` outside `ExamRelease`.
-3. Legitimate holders (candidates/operators) can photograph screens or printouts; browser anti-copy controls are explicitly deterrence only.
-4. No built-in image OCR (`ocrSupported: false`); photo leaks require external transcription prior to tracing.
+1. Local Test Chain: runs on a local Hardhat EVM (`chainId 31337`), not a live production blockchain.
+2. Trusted dealer transiently sees unsplit plaintext in `board-node` RAM during sealing before `zeroise()`.
+3. Collusion by `t = 3` custodians out-of-band before release can reconstruct `K(c,s)` outside `ExamRelease`.
+4. Legitimate holders (candidates/operators) can photograph screens or printouts; browser anti-copy controls are explicitly deterrence only.
+5. No built-in image OCR (`ocrSupported: false`); image uploads are rejected cleanly and offline tracing operates **only on text copies**.
+6. Print layout/spacing marks are written into `pdf-lib` booklets **but are not machine-readable by the automated tracer in this build**.
 
 ---
 
 ## 7. Gap Check & Reproducibility
 
-- Full Master Prompt feature-to-evidence mapping: [`docs/gap-check.md`](./gap-check.md).
-- End-to-end automated online + offline separate-process demo (`pnpm demo:all`): [`docs/demo-tx-hashes.json`](./demo-tx-hashes.json) (`47` TX hashes, online + offline AuditLog batches, Forensics trace `CTR-SOUTH-03`, `AuditChain=true`).
-- 10-minute live presenter guide: [`docs/demo-script.md`](./demo-script.md).
+- Full Master Prompt feature-to-evidence, per-package test counts, coverage & gas table: [`docs/gap-check.md`](./gap-check.md).
+- One-command launcher (`pnpm start`) and full Web UI operator flow: [`README.md`](../README.md), [`docs/operator-guide.md`](./operator-guide.md), and [`docs/troubleshooting.md`](./troubleshooting.md).
 - Clean-clone Docker verification transcript: [`docs/fresh-clone-transcript.txt`](./fresh-clone-transcript.txt).

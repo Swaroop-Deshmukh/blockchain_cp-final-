@@ -5,13 +5,13 @@
     "top1HitRate": 1,
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
-    "falseAccusationRate": 0.004,
-    "avgTopGuiltyScore": 19.673537657709968,
+    "falseAccusationRate": 0.015,
+    "avgTopGuiltyScore": 19.651861269472555,
     "avgZeroWidthMatched": 32,
     "avgQuestionOrderCorr": 1,
     "avgOptionOrderMatches": 40,
-    "avgTardosNormScore": 8.673537657709948,
-    "durationMs": 72199
+    "avgTardosNormScore": 8.65186126947256,
+    "durationMs": 66059
   },
   {
     "scenario": "unicode_stripped",
@@ -20,12 +20,12 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 13.695259816713396,
+    "avgTopGuiltyScore": 13.706707094321285,
     "avgZeroWidthMatched": 0,
     "avgQuestionOrderCorr": 1,
     "avgOptionOrderMatches": 40,
-    "avgTardosNormScore": 8.69525981671341,
-    "durationMs": 71514
+    "avgTardosNormScore": 8.706707094321303,
+    "durationMs": 66188
   },
   {
     "scenario": "retyped",
@@ -34,12 +34,12 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 13.606311172068578,
+    "avgTopGuiltyScore": 13.633217595896019,
     "avgZeroWidthMatched": 0,
     "avgQuestionOrderCorr": 1,
     "avgOptionOrderMatches": 38,
-    "avgTardosNormScore": 8.606311172068585,
-    "durationMs": 72496
+    "avgTardosNormScore": 8.633217595896012,
+    "durationMs": 65336
   },
   {
     "scenario": "re_sorted",
@@ -48,12 +48,12 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 8.929087644542877,
+    "avgTopGuiltyScore": 8.953810015003882,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": 0.000957894736842107,
-    "avgOptionOrderMatches": 1.672,
-    "avgTardosNormScore": 8.709390276121837,
-    "durationMs": 75835
+    "avgQuestionOrderCorr": 0.004836842105263165,
+    "avgOptionOrderMatches": 1.684,
+    "avgTardosNormScore": 8.72731001500388,
+    "durationMs": 69088
   },
   {
     "scenario": "fully_shuffled",
@@ -62,26 +62,26 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 8.883447395007256,
+    "avgTopGuiltyScore": 8.903208000604906,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": 0.0003947368421052642,
-    "avgOptionOrderMatches": 1.666,
-    "avgTardosNormScore": 8.66307239500725,
-    "durationMs": 76443
+    "avgQuestionOrderCorr": -0.005010526315789478,
+    "avgOptionOrderMatches": 1.713,
+    "avgTardosNormScore": 8.690198132183854,
+    "durationMs": 69727
   },
   {
     "scenario": "partial_5",
     "trials": 1000,
-    "top1HitRate": 0.999,
+    "top1HitRate": 0.997,
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
-    "falseAccusationRate": 0.001,
-    "avgTopGuiltyScore": 6.752374832739805,
+    "falseAccusationRate": 0.002,
+    "avgTopGuiltyScore": 6.702103945506698,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": 0.03316666666666666,
+    "avgQuestionOrderCorr": 0.02236666666666664,
     "avgOptionOrderMatches": 5,
-    "avgTardosNormScore": 3.683291499406484,
-    "durationMs": 72976
+    "avgTardosNormScore": 3.6706872788400267,
+    "durationMs": 67876
   },
   {
     "scenario": "partial_8",
@@ -90,12 +90,12 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 7.404757553406921,
+    "avgTopGuiltyScore": 7.446628541302205,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": -0.005179945054945058,
+    "avgQuestionOrderCorr": 0.013323717948717942,
     "avgOptionOrderMatches": 8,
-    "avgTardosNormScore": 4.569267626666998,
-    "durationMs": 74257
+    "avgTardosNormScore": 4.590773458884621,
+    "durationMs": 67810
   },
   {
     "scenario": "partial_12",
@@ -104,12 +104,12 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 8.25942435589169,
+    "avgTopGuiltyScore": 8.283912948836077,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": -0.007472287841960321,
+    "avgQuestionOrderCorr": 0.005273034355024285,
     "avgOptionOrderMatches": 12,
-    "avgTardosNormScore": 5.520543461437567,
-    "durationMs": 73553
+    "avgTardosNormScore": 5.52142836429816,
+    "durationMs": 67984
   },
   {
     "scenario": "partial_20",
@@ -118,40 +118,40 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 9.528878489731278,
+    "avgTopGuiltyScore": 9.554274860779524,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": -0.002835365437452948,
+    "avgQuestionOrderCorr": -0.0023595159197065214,
     "avgOptionOrderMatches": 20,
-    "avgTardosNormScore": 6.861238857054163,
-    "durationMs": 74768
+    "avgTardosNormScore": 6.881887390071909,
+    "durationMs": 67756
   },
   {
     "scenario": "colluders_2",
     "trials": 1000,
-    "top1HitRate": 0.999,
-    "anyGuiltyFlaggedRate": 0.724,
-    "allGuiltyFlaggedRate": 0.091,
+    "top1HitRate": 1,
+    "anyGuiltyFlaggedRate": 0.677,
+    "allGuiltyFlaggedRate": 0.086,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 5.498018526803674,
+    "avgTopGuiltyScore": 5.4192471441575325,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": 0.0069947368421052715,
-    "avgOptionOrderMatches": 1.705,
-    "avgTardosNormScore": 5.267403395224733,
-    "durationMs": 76636
+    "avgQuestionOrderCorr": 0.0038000000000000013,
+    "avgOptionOrderMatches": 1.711,
+    "avgTardosNormScore": 5.19290174942068,
+    "durationMs": 69762
   },
   {
     "scenario": "colluders_3",
     "trials": 1000,
-    "top1HitRate": 0.989,
-    "anyGuiltyFlaggedRate": 0.16,
+    "top1HitRate": 0.981,
+    "anyGuiltyFlaggedRate": 0.162,
     "allGuiltyFlaggedRate": 0,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 4.303348412732726,
+    "avgTopGuiltyScore": 4.282807606586524,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": 0.01435263157894737,
-    "avgOptionOrderMatches": 1.724,
-    "avgTardosNormScore": 4.057979991680097,
-    "durationMs": 77264
+    "avgQuestionOrderCorr": 0.012384210526315787,
+    "avgOptionOrderMatches": 1.671,
+    "avgTardosNormScore": 4.040962211849683,
+    "durationMs": 70322
   },
   {
     "scenario": "rewrite_30pct",
@@ -160,12 +160,12 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 12.90513634146606,
+    "avgTopGuiltyScore": 12.727414092531404,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": 0.990557894736842,
-    "avgOptionOrderMatches": 24.074,
-    "avgTardosNormScore": 7.936583267167783,
-    "durationMs": 74297
+    "avgQuestionOrderCorr": 0.9923842105263159,
+    "avgOptionOrderMatches": 21.385,
+    "avgTardosNormScore": 7.751624354482605,
+    "durationMs": 68191
   },
   {
     "scenario": "synonym_normalised",
@@ -174,11 +174,11 @@
     "anyGuiltyFlaggedRate": 1,
     "allGuiltyFlaggedRate": 1,
     "falseAccusationRate": 0,
-    "avgTopGuiltyScore": 7.299975626255474,
+    "avgTopGuiltyScore": 7.31908002243513,
     "avgZeroWidthMatched": 0,
-    "avgQuestionOrderCorr": -0.0008105263157894744,
-    "avgOptionOrderMatches": 1.699,
-    "avgTardosNormScore": 7.081577599939683,
-    "durationMs": 74256
+    "avgQuestionOrderCorr": 0.0011789473684210496,
+    "avgOptionOrderMatches": 1.697,
+    "avgTardosNormScore": 7.098780680329875,
+    "durationMs": 67566
   }
 ]

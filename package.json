@@ -8,6 +8,7 @@
     "node": ">=20.0.0"
   },
   "scripts": {
+    "start": "node scripts/dev-all.mjs",
     "dev:all": "node scripts/dev-all.mjs",
     "demo:all": "node scripts/demo-all.mjs",
     "build": "turbo run build",

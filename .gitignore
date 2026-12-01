@@ -9,6 +9,7 @@ typechain-types
 playwright-report
 test-results
 .paperguard-dev-data
+logs
 contracts/deployments
 .env
 .env.local

@@ -1,129 +1,129 @@
 {
-  "generatedAt": "2026-12-01T08:15:38.498Z",
+  "generatedAt": "2026-12-01T11:48:04.181Z",
   "cryptoBenchmarks": {
     "paperSizeBytes": 5463971,
     "paperSizeMb": 5.21,
     "sha256_5mb": {
       "iterations": 20,
-      "meanMs": 21.592,
-      "p50Ms": 21.382,
-      "p95Ms": 25.246,
-      "minMs": 21.027,
-      "maxMs": 25.246
+      "meanMs": 21.926,
+      "p50Ms": 22.078,
+      "p95Ms": 24.816,
+      "minMs": 20.545,
+      "maxMs": 24.816
     },
     "aes256GcmEncrypt_5mb": {
       "iterations": 15,
-      "meanMs": 89.887,
-      "p50Ms": 87.807,
-      "p95Ms": 99.173,
-      "minMs": 84.843,
-      "maxMs": 99.173
+      "meanMs": 83.504,
+      "p50Ms": 81.861,
+      "p95Ms": 96.173,
+      "minMs": 76.426,
+      "maxMs": 96.173
     },
     "aes256GcmDecrypt_5mb": {
       "iterations": 15,
-      "meanMs": 86.555,
-      "p50Ms": 85.185,
-      "p95Ms": 92.827,
-      "minMs": 83.637,
-      "maxMs": 92.827
+      "meanMs": 85.093,
+      "p50Ms": 84.338,
+      "p95Ms": 94.454,
+      "minMs": 80.195,
+      "maxMs": 94.454
     },
     "feldmanSplit_n5_t3": {
       "iterations": 25,
-      "meanMs": 4.356,
-      "p50Ms": 4.176,
-      "p95Ms": 5.115,
-      "minMs": 3.894,
-      "maxMs": 5.15
+      "meanMs": 4.647,
+      "p50Ms": 4.567,
+      "p95Ms": 5.498,
+      "minMs": 4.232,
+      "maxMs": 5.629
     },
     "feldmanVerifyShare": {
       "iterations": 25,
-      "meanMs": 29.676,
-      "p50Ms": 29.569,
-      "p95Ms": 31.233,
-      "minMs": 28.534,
-      "maxMs": 31.626
+      "meanMs": 29.997,
+      "p50Ms": 29.652,
+      "p95Ms": 32.559,
+      "minMs": 28.194,
+      "maxMs": 34.057
     },
     "feldmanCombine_t3": {
       "iterations": 25,
       "meanMs": 0.036,
       "p50Ms": 0.016,
-      "p95Ms": 0.087,
+      "p95Ms": 0.093,
       "minMs": 0.016,
-      "maxMs": 0.35
+      "maxMs": 0.359
     },
     "eciesEncrypt": {
       "iterations": 50,
-      "meanMs": 3.261,
-      "p50Ms": 3.217,
-      "p95Ms": 3.784,
-      "minMs": 2.96,
-      "maxMs": 4.074
+      "meanMs": 3.26,
+      "p50Ms": 3.1,
+      "p95Ms": 4.479,
+      "minMs": 2.938,
+      "maxMs": 4.775
     },
     "eciesDecrypt": {
       "iterations": 50,
-      "meanMs": 3.164,
-      "p50Ms": 3.156,
-      "p95Ms": 3.46,
-      "minMs": 2.945,
-      "maxMs": 3.902
+      "meanMs": 3.128,
+      "p50Ms": 3.049,
+      "p95Ms": 3.606,
+      "minMs": 2.9,
+      "maxMs": 3.874
     },
     "merkleTree36": {
       "iterations": 40,
-      "meanMs": 0.347,
-      "p50Ms": 0.311,
-      "p95Ms": 0.543,
-      "minMs": 0.295,
-      "maxMs": 1.199
+      "meanMs": 0.325,
+      "p50Ms": 0.304,
+      "p95Ms": 0.385,
+      "minMs": 0.293,
+      "maxMs": 0.967
     }
   },
   "apiBenchmarks": {
     "GET /health": {
       "iterations": 50,
-      "meanMs": 1.748,
-      "p50Ms": 1.504,
-      "p95Ms": 3.072,
-      "minMs": 1.09,
-      "maxMs": 5.479
+      "meanMs": 2.189,
+      "p50Ms": 1.87,
+      "p95Ms": 3.897,
+      "minMs": 1.528,
+      "maxMs": 5.757
     },
     "GET /exams": {
       "iterations": 50,
-      "meanMs": 1.246,
-      "p50Ms": 1.208,
-      "p95Ms": 1.562,
-      "minMs": 0.985,
-      "maxMs": 1.734
+      "meanMs": 1.607,
+      "p50Ms": 1.532,
+      "p95Ms": 2.142,
+      "minMs": 1.366,
+      "maxMs": 3.187
     },
     "GET /centres": {
       "iterations": 50,
-      "meanMs": 1.226,
-      "p50Ms": 1.072,
-      "p95Ms": 1.536,
-      "minMs": 0.891,
-      "maxMs": 6.254
+      "meanMs": 1.651,
+      "p50Ms": 1.62,
+      "p95Ms": 2.082,
+      "minMs": 1.373,
+      "maxMs": 2.306
     },
     "GET /events": {
       "iterations": 50,
-      "meanMs": 1.793,
-      "p50Ms": 1.689,
-      "p95Ms": 2.339,
-      "minMs": 1.293,
-      "maxMs": 4.06
+      "meanMs": 2.569,
+      "p50Ms": 2.411,
+      "p95Ms": 3.939,
+      "minMs": 2.05,
+      "maxMs": 4.936
     },
     "GET /public/status": {
       "iterations": 50,
-      "meanMs": 1.129,
-      "p50Ms": 1.087,
-      "p95Ms": 1.525,
-      "minMs": 0.913,
-      "maxMs": 1.579
+      "meanMs": 1.543,
+      "p50Ms": 1.428,
+      "p95Ms": 2.197,
+      "minMs": 1.242,
+      "maxMs": 2.877
     },
     "POST /auth/siwe/nonce": {
       "iterations": 50,
-      "meanMs": 1.209,
-      "p50Ms": 1.135,
-      "p95Ms": 1.859,
-      "minMs": 0.909,
-      "maxMs": 1.914
+      "meanMs": 1.314,
+      "p50Ms": 1.251,
+      "p95Ms": 1.654,
+      "minMs": 1.087,
+      "maxMs": 1.948
     }
   },
   "gasMethods": [

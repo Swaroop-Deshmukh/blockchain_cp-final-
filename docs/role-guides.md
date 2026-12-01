@@ -39,19 +39,19 @@ Guides for all 7 product roles in PaperGuard (`Board admin`, `Custodian`, `Centr
 ## 5. Print Operator (`http://127.0.0.1:5175`)
 - **Purpose**: Generate watermarked physical booklets offline at exam time, reconcile printed booklets against attendance, and anchor print audit logs on-chain.
 - **Workflow**:
-  1. Sign in with Staff credentials (`print.ops` / password / TOTP) to sync Centre attendance counts.
+  1. Optionally sign in with Staff credentials (`print.ops` / password / TOTP) to sync Centre attendance counts.
   2. Enter `Exam ID` and Centre passphrase/token to **Unseal to RAM**.
-  3. Toggle **Switch to Offline Mode** for air-gapped booklet generation (`pdf-lib`, one PDF per seat with layout/spacing + order/option marks and SHA-256 hash).
+  3. Toggle **Switch to Offline Mode** for air-gapped booklet generation (`pdf-lib`, one PDF per seat with deterministic layout/spacing + order/option marks and SHA-256 hash). *Note*: layout/spacing marks are written into the booklet, **but are not machine-readable by the automated tracer**, and offline tracing operates only on text copies (no camera/photo OCR).
   4. Inspect **Printed vs Present Reconciliation** for red mismatch flags, reprint spoilt booklets (logged with copy increments), reconnect network to **Anchor Job Log Batch On-Chain**, or click **Cancel on On-Chain Abort** to purge RAM on exam abort.
 
 ## 6. Auditor (`/audit/forensics` & `/explorer` & `trace-report` CLI)
-- **Purpose**: Conduct post-exam forensic tracing, prove codeword attribution against immutable on-chain roots, verify `AuditLog` hash chains, and finalize `Audited` status.
+- **Purpose**: Conduct post-exam forensic tracing, prove codeword attribution against immutable on-chain roots, verify `AuditLog` hash chains, and finalize `Audited` status (on local test chain `31337`).
 - **Workflow**:
   1. Wait until exam reaches `Closed` (`block.timestamp >= endTime`).
-  2. Upload leaked `.txt` or selectable-text `.pdf` in `/audit/forensics` (images are rejected honestly because OCR is unsupported), optionally specify an accused `Seat ID`, and run **Run Post-Exam Forensic Trace**.
+  2. Upload leaked text (`.txt`) or selectable-text `.pdf` in `/audit/forensics` (images are rejected honestly because OCR is **not supported**, and tracing works on text copies only), optionally specify an accused `Seat ID`, and run **Run Post-Exam Forensic Trace**.
   3. Inspect ranked suspect `SCORE` metrics (never calibrated "confidence"), the layer `<Heatmap />`, and the `MERKLE PROOF VERIFIED ON-CHAIN` badge; export JSON or PDF reports via UI or `pnpm --filter @paperguard/forensics trace-report --exam <id> --input <file> --seat <seat> --out-json out.json --out-pdf out.pdf`.
   4. Test anti-framing verification with forged claims, hold **Hold to Mark Exam Audited**, and verify session + print rolling accumulators under `/explorer` (`Verify Audit Chain`).
 
-## 7. Public (`/public/status`)
-- **Purpose**: Independent zero-trust public verification of exam integrity.
-- **Workflow**: Visit `/public/status` (no credentials required) to verify exam lifecycle states, custodian approval/abort tallies, official timestamps, paper SHA-256 commitments, and pre-distribution codeword Merkle roots. Zero keys, shares, question text, candidate PII, or custodian identities appear on this feed.
+## 7. Public (`/public/status`) & System Status (`/system`)
+- **Purpose**: Independent zero-trust public verification of exam integrity and live telemetry across all 18 local processes.
+- **Workflow**: Visit `/public/status` (no credentials required) to verify exam lifecycle states, custodian approval/abort tallies, official timestamps, paper SHA-256 commitments, and pre-distribution codeword Merkle roots. Visit `/system` to inspect per-service ports, health status, versions, and trailing log lines.

@@ -17,6 +17,7 @@ import { ForensicsPage } from './pages/ForensicsPage.js';
 import { OverviewPage } from './pages/OverviewPage.js';
 import { PublicStatusPage } from './pages/PublicStatusPage.js';
 import { StyleguidePage } from './pages/StyleguidePage.js';
+import { SystemStatusPage } from './pages/SystemStatusPage.js';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -212,6 +213,7 @@ export function PortalRoutes() {
         <Route path="/audit/forensics" element={<ForensicsPage activeExam={activeExam} />} />
         <Route path="/explorer" element={<ChainExplorerPage activeExam={activeExam} />} />
         <Route path="/public/status" element={<PublicStatusPage />} />
+        <Route path="/system" element={<SystemStatusPage />} />
         <Route
           path="/styleguide"
           element={<StyleguidePage theme={theme} onToggleTheme={toggleTheme} />}

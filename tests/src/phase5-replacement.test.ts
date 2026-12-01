@@ -25,8 +25,8 @@ const RPC_PORT = 8547;
 const RPC_URL = `http://127.0.0.1:${RPC_PORT}`;
 const DATABASE_URL =
   process.env.DATABASE_URL ??
-  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5432/paperguard';
-const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6379';
+  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5433/paperguard';
+const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6380';
 
 const HH_WALLETS = [
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80', // 0 board

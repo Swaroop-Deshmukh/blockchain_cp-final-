@@ -153,8 +153,8 @@ const cryptoBenchmarks = {
 // 2. Measure live Fastify + Postgres + Redis API latency
 const DATABASE_URL =
   process.env.DATABASE_URL ??
-  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5432/paperguard';
-const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6379';
+  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5433/paperguard';
+const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6380';
 
 execSync('pnpm --filter @paperguard/api exec prisma db push --skip-generate', {
   cwd: repoRoot,

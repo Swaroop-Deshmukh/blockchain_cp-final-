@@ -781,3 +781,77 @@ export async function markExamAuditedOnChain(
     },
   );
 }
+
+export interface SystemServiceStatusDto {
+  id: string;
+  name: string;
+  role: string;
+  port: number;
+  url: string;
+  healthy: boolean;
+  version: string | null;
+  latencyMs: number;
+  detail?: string | null;
+  error?: string | null;
+  lastLogLines: string[];
+}
+
+export interface SystemStatusDto {
+  checkedAt: string;
+  healthyCount: number;
+  totalCount: number;
+  logsDir: string;
+  services: SystemServiceStatusDto[];
+}
+
+export async function fetchSystemStatus(): Promise<SystemStatusDto> {
+  return fetchJson<SystemStatusDto>(`${SERVICE_URLS.api}/system/status`);
+}
+
+export interface SimulateLeakResult {
+  examId: string;
+  centreIndex: number;
+  seatId: string | null;
+  totalQuestions: number;
+  includedQuestions: number;
+  optionsApplied: {
+    stripInvisible: boolean;
+    retype: boolean;
+    partialCount: number | null;
+  };
+  leakedText: string;
+}
+
+export async function simulateCentreLeak(
+  centreIndex: number,
+  examId: string,
+  payload: {
+    passphrase?: string;
+    consoleToken?: string;
+    seatId?: string;
+    stripInvisible?: boolean;
+    retype?: boolean;
+    partialCount?: number;
+  },
+): Promise<SimulateLeakResult> {
+  const centreUrl = SERVICE_URLS.centres[centreIndex];
+  if (!centreUrl) throw new Error(`Unknown centre ${centreIndex}`);
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (payload.consoleToken) {
+    headers.Authorization = `Bearer ${payload.consoleToken}`;
+  }
+  return fetchJson<SimulateLeakResult>(
+    `${centreUrl}/console/exams/${encodeURIComponent(examId)}/simulate-leak`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        passphrase: payload.passphrase,
+        seatId: payload.seatId,
+        stripInvisible: payload.stripInvisible,
+        retype: payload.retype,
+        partialCount: payload.partialCount,
+      }),
+    },
+  );
+}

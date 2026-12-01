@@ -103,6 +103,21 @@ export const PORTAL_NAV_ITEMS: readonly NavItem[] = [
     roles: ['public', 'auditor', 'board_admin', 'candidate'],
   },
   {
+    id: 'system-status',
+    label: 'System Status',
+    path: '/system',
+    summary: 'Per-service ports, health status, versions, and trailing log lines.',
+    roles: [
+      'board_admin',
+      'custodian',
+      'centre_admin',
+      'candidate',
+      'print_operator',
+      'auditor',
+      'public',
+    ],
+  },
+  {
     id: 'styleguide',
     label: 'UI Styleguide',
     path: '/styleguide',

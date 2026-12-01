@@ -1,9 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+const requireFromHere = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 const contractsDir = path.join(repoRoot, 'contracts');
@@ -29,13 +31,15 @@ async function isRpcUp(): Promise<boolean> {
 
 async function startHardhatNode(): Promise<void> {
   if (await isRpcUp()) return;
+  const hardhatPkg = requireFromHere.resolve('hardhat/package.json', { paths: [contractsDir] });
+  const hardhatBin = path.join(path.dirname(hardhatPkg), 'internal', 'cli', 'bootstrap.js');
   hardhatProc = spawn(
-    isWindows ? 'pnpm.cmd' : 'pnpm',
-    ['exec', 'hardhat', 'node', '--port', '8545'],
+    process.execPath,
+    [hardhatBin, 'node', '--hostname', '127.0.0.1', '--port', '8545'],
     {
       cwd: contractsDir,
       stdio: 'ignore',
-      shell: isWindows,
+      shell: false,
     },
   );
 

@@ -477,6 +477,7 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
   app.get('/health', async () => ({
     ok: true,
     service: 'board-node',
+    version: '0.1.0',
     address: identity.evmAddress,
     x25519PublicKeyHex: identity.x25519PublicKeyHex,
   }));

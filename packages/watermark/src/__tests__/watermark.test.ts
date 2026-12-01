@@ -157,4 +157,65 @@ describe('packages/watermark', () => {
     expect(stat.anyGuiltyFlaggedRate).toBeGreaterThanOrEqual(0.8);
     expect(stat.falseAccusationRate).toBeLessThanOrEqual(0.05);
   });
+
+  it('rejects contentCases that alter answer-affecting numbers or change correctOptionId', () => {
+    const base = makeSamplePaper();
+    const numericChange = structuredClone(base);
+    numericChange.sections[0]!.questions[0]!.contentCases = [
+      { id: 'c0', substitutions: { val: '12' }, correctOptionId: 'A' },
+      { id: 'c1', substitutions: { val: '45' }, correctOptionId: 'A' },
+    ];
+    expect(() => validateExamPaper(numericChange)).toThrow(/numeric digits/i);
+
+    const answerFlip = structuredClone(base);
+    answerFlip.sections[0]!.questions[0]!.contentCases![1]!.correctOptionId = 'B';
+    expect(() => validateExamPaper(answerFlip)).toThrow(/must match question correctOptionId/i);
+
+    const optNumAlter = structuredClone(base);
+    optNumAlter.sections[0]!.questions[0]!.contentCases![0]!.optionOverrides = {
+      A: 'Result alpha 999 units',
+    };
+    expect(() => validateExamPaper(optNumAlter)).toThrow(/altered numeric values/i);
+  });
+
+  it('verifies every variant preserves exact numbers, identical correct option identity, and equal difficulty across 100 centres', () => {
+    const paper = makeSamplePaper();
+    const origById = new Map(paper.sections.flatMap((s) => s.questions).map((q) => [q.id, q]));
+    const { variants } = generateExamVariants(paper, {
+      masterSeed: randomBytes(32),
+      centreIds: Array.from({ length: 100 }, (_, i) => `CTR-${i}`),
+      assumedColluders: 3,
+      codeLength: 160,
+    });
+
+    for (const v of variants) {
+      let earned = 0;
+      let total = 0;
+      for (const sec of v.sections) {
+        for (const renderedQ of sec.questions) {
+          const origQ = origById.get(renderedQ.id)!;
+          // Numbers in question stem and options remain identical across every variant
+          const origStemNums = (origQ.stem.replace(/\{\{[^}]+\}\}/g, '').match(/\d+/g) ?? []).join(
+            ',',
+          );
+          const renStemNums = (stripZeroWidth(renderedQ.stem).match(/\d+/g) ?? []).join(',');
+          expect(renStemNums).toBe(origStemNums);
+
+          const keyEntry = v.answerKey[renderedQ.id]!;
+          expect(keyEntry.correctOptionId).toBe(origQ.correctOptionId);
+          expect(renderedQ.correctOptionId).toBe(origQ.correctOptionId);
+          const origCorrect = origQ.options.find((o) => o.id === origQ.correctOptionId)!;
+          const renCorrect = renderedQ.options[renderedQ.correctOptionIndex]!;
+          expect(renCorrect.id).toBe(origQ.correctOptionId);
+          expect(stripZeroWidth(renCorrect.text)).toContain(
+            origCorrect.text.match(/\d+/)?.[0] ?? origCorrect.text,
+          );
+
+          total += renderedQ.marks;
+          if (renCorrect.id === keyEntry.correctOptionId) earned += renderedQ.marks;
+        }
+      }
+      expect(earned).toBe(total);
+    }
+  });
 });

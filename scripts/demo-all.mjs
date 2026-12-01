@@ -32,8 +32,8 @@ const rpcPort = 8545;
 const rpcUrl = `http://127.0.0.1:${rpcPort}`;
 const databaseUrl =
   process.env.DATABASE_URL ??
-  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5432/paperguard';
-const redisUrl = process.env.REDIS_URL ?? 'redis://127.0.0.1:6379';
+  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5433/paperguard';
+const redisUrl = process.env.REDIS_URL ?? 'redis://127.0.0.1:6380';
 const dataRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'paperguard-demo-'));
 
 const passphrases = {
@@ -275,37 +275,23 @@ try {
         title: 'Online CBT Section (Systems)',
         questions: topics.slice(0, 5).map((t, i) => ({
           id: `Q${i + 1}`,
-          stem: `Module ${t} task${100 + i}: {{person}} must {{syn:compute}} and {{syn:verify}} checksum {{val}}.`,
+          stem: `Module ${t} task${100 + i}: {{person}} must {{syn:compute}} and {{syn:verify}} checksum ${12 + i} {{unit}}.`,
           options: [
-            { id: 'A', text: `Canonical result {{ansA}} units (${t})` },
-            { id: 'B', text: `Alt result {{ansB}} units (${t})` },
-            { id: 'C', text: `Alt result {{ansC}} units (${t})` },
-            { id: 'D', text: `Alt result {{ansD}} units (${t})` },
+            { id: 'A', text: `Canonical result ${24 + i} units (${t})` },
+            { id: 'B', text: `Alt result ${31 + i} units (${t})` },
+            { id: 'C', text: `Alt result ${41 + i} units (${t})` },
+            { id: 'D', text: `Alt result ${51 + i} units (${t})` },
           ],
           correctOptionId: 'A',
           contentCases: [
             {
               id: 'c0',
-              substitutions: {
-                person: 'Aarav',
-                val: String(12 + i),
-                ansA: String(24 + i),
-                ansB: '31',
-                ansC: '41',
-                ansD: '51',
-              },
+              substitutions: { person: 'Aarav', unit: 'scalars' },
               correctOptionId: 'A',
             },
             {
               id: 'c1',
-              substitutions: {
-                person: 'Karan',
-                val: String(62 + i),
-                ansA: String(124 + i),
-                ansB: '71',
-                ansC: '81',
-                ansD: '91',
-              },
+              substitutions: { person: 'Karan', unit: 'vectors' },
               correctOptionId: 'A',
             },
           ],
@@ -317,21 +303,21 @@ try {
         title: 'Offline Print Section (Auditing)',
         questions: topics.slice(5).map((t, i) => ({
           id: `Q${i + 6}`,
-          stem: `Audit ${t} item${200 + i}: {{person}} will {{syn:verify}} root {{val}}.`,
+          stem: `Audit ${t} item${200 + i}: {{person}} will {{syn:verify}} root ${18 + i} {{tag}}.`,
           options: [
-            { id: 'A', text: `Verified leaf {{ansA}} (${t})` },
-            { id: 'B', text: `Forged leaf {{ansB}} (${t})` },
+            { id: 'A', text: `Verified leaf OZ-OK (${t})` },
+            { id: 'B', text: `Forged leaf OZ-BAD (${t})` },
           ],
           correctOptionId: 'A',
           contentCases: [
             {
               id: 'c0',
-              substitutions: { person: 'Diya', val: String(18 + i), ansA: 'OZ-OK', ansB: 'BAD' },
+              substitutions: { person: 'Diya', tag: 'canonical' },
               correctOptionId: 'A',
             },
             {
               id: 'c1',
-              substitutions: { person: 'Leela', val: String(38 + i), ansA: 'OZ-V2', ansB: 'NONE' },
+              substitutions: { person: 'Leela', tag: 'verified' },
               correctOptionId: 'A',
             },
           ],

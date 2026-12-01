@@ -149,24 +149,28 @@ test.describe('Phase 5 end-to-end: Admin, Candidate CBT, Print Station, Forensic
 
   test.beforeAll(async () => {
     fs.mkdirSync(screenshotsDir, { recursive: true });
-    devAllProc = spawn('node', [path.join(repoRoot, 'scripts', 'dev-all.mjs'), '--no-portal'], {
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        BOARD_PASSPHRASE: DEV_PASSPHRASES.board,
-        CUSTODIAN_1_PASSPHRASE: DEV_PASSPHRASES.custodians[0],
-        CUSTODIAN_2_PASSPHRASE: DEV_PASSPHRASES.custodians[1],
-        CUSTODIAN_3_PASSPHRASE: DEV_PASSPHRASES.custodians[2],
-        CUSTODIAN_4_PASSPHRASE: DEV_PASSPHRASES.custodians[3],
-        CUSTODIAN_5_PASSPHRASE: DEV_PASSPHRASES.custodians[4],
-        CENTRE_0_PASSPHRASE: DEV_PASSPHRASES.centres[0],
-        CENTRE_1_PASSPHRASE: DEV_PASSPHRASES.centres[1],
-        CENTRE_2_PASSPHRASE: DEV_PASSPHRASES.centres[2],
-        PRINT_OP_TOTP_SECRET,
-        AUDITOR_TOTP_SECRET,
+    devAllProc = spawn(
+      process.execPath,
+      [path.join(repoRoot, 'scripts', 'dev-all.mjs'), '--no-portal', '--allow-existing-db'],
+      {
+        cwd: repoRoot,
+        env: {
+          ...process.env,
+          BOARD_PASSPHRASE: DEV_PASSPHRASES.board,
+          CUSTODIAN_1_PASSPHRASE: DEV_PASSPHRASES.custodians[0],
+          CUSTODIAN_2_PASSPHRASE: DEV_PASSPHRASES.custodians[1],
+          CUSTODIAN_3_PASSPHRASE: DEV_PASSPHRASES.custodians[2],
+          CUSTODIAN_4_PASSPHRASE: DEV_PASSPHRASES.custodians[3],
+          CUSTODIAN_5_PASSPHRASE: DEV_PASSPHRASES.custodians[4],
+          CENTRE_0_PASSPHRASE: DEV_PASSPHRASES.centres[0],
+          CENTRE_1_PASSPHRASE: DEV_PASSPHRASES.centres[1],
+          CENTRE_2_PASSPHRASE: DEV_PASSPHRASES.centres[2],
+          PRINT_OP_TOTP_SECRET,
+          AUDITOR_TOTP_SECRET,
+        },
+        stdio: 'ignore',
       },
-      stdio: 'ignore',
-    });
+    );
 
     await waitUntil(() => isHttpUp('http://127.0.0.1:4000/health'), 90_000, 'API health');
     await waitUntil(() => isHttpUp('http://127.0.0.1:4002/health'), 90_000, 'board-node health');
@@ -228,13 +232,17 @@ test.describe('Phase 5 end-to-end: Admin, Candidate CBT, Print Station, Forensic
                 contentCases: [
                   {
                     id: 'c0',
-                    substitutions: { caseTag: '[Ref-101]', ansTag: '(Strict)', altTag: '(Loose)' },
+                    substitutions: {
+                      caseTag: '[Ref-Alpha]',
+                      ansTag: '(Strict)',
+                      altTag: '(Loose)',
+                    },
                     correctOptionId: 'A',
                   },
                   {
                     id: 'c1',
                     substitutions: {
-                      caseTag: '[Ref-202]',
+                      caseTag: '[Ref-Beta]',
                       ansTag: '(Canonical)',
                       altTag: '(Unsafe)',
                     },
@@ -254,12 +262,12 @@ test.describe('Phase 5 end-to-end: Admin, Candidate CBT, Print Station, Forensic
                 contentCases: [
                   {
                     id: 'c0',
-                    substitutions: { nodeTag: '(HSM-0)', kTag: '[0x00]', badTag: '[Plain]' },
+                    substitutions: { nodeTag: '(HSM-Alpha)', kTag: '[Cleared]', badTag: '[Plain]' },
                     correctOptionId: 'A',
                   },
                   {
                     id: 'c1',
-                    substitutions: { nodeTag: '(HSM-1)', kTag: '[Zeroed]', badTag: '[Disk]' },
+                    substitutions: { nodeTag: '(HSM-Beta)', kTag: '[Zeroed]', badTag: '[Disk]' },
                     correctOptionId: 'A',
                   },
                 ],
@@ -282,12 +290,12 @@ test.describe('Phase 5 end-to-end: Admin, Candidate CBT, Print Station, Forensic
                 contentCases: [
                   {
                     id: 'c0',
-                    substitutions: { rootTag: 'v1', okTag: 'Verified', errTag: 'Bypassed' },
+                    substitutions: { rootTag: 'Alpha', okTag: 'Verified', errTag: 'Bypassed' },
                     correctOptionId: 'A',
                   },
                   {
                     id: 'c1',
-                    substitutions: { rootTag: 'v2', okTag: 'Anchored', errTag: 'Forged' },
+                    substitutions: { rootTag: 'Beta', okTag: 'Anchored', errTag: 'Forged' },
                     correctOptionId: 'A',
                   },
                 ],

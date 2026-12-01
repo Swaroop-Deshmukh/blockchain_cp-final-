@@ -86,7 +86,21 @@ export const ExamPaperSchema = z
 
         if (q.contentCases) {
           for (const [cIdx, cCase] of q.contentCases.entries()) {
-            if (cCase.correctOptionId && !optionIds.has(cCase.correctOptionId)) {
+            if (cCase.correctOptionId && cCase.correctOptionId !== q.correctOptionId) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: [
+                  'sections',
+                  sIdx,
+                  'questions',
+                  qIdx,
+                  'contentCases',
+                  cIdx,
+                  'correctOptionId',
+                ],
+                message: `contentCase correctOptionId (${cCase.correctOptionId}) must match question correctOptionId (${q.correctOptionId}) to preserve identical answer keys`,
+              });
+            } else if (cCase.correctOptionId && !optionIds.has(cCase.correctOptionId)) {
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: [
@@ -100,6 +114,56 @@ export const ExamPaperSchema = z
                 ],
                 message: `contentCase correctOptionId ${cCase.correctOptionId} missing in question ${q.id}`,
               });
+            }
+          }
+
+          if (q.contentCases.length > 1) {
+            const allKeys = new Set<string>();
+            for (const cCase of q.contentCases) {
+              for (const k of Object.keys(cCase.substitutions)) allKeys.add(k);
+            }
+            for (const key of allKeys) {
+              const vals = q.contentCases.map((c) => c.substitutions[key] ?? '');
+              const distinct = new Set(vals);
+              if (distinct.size > 1 && vals.some((v) => /\d/.test(v))) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  path: ['sections', sIdx, 'questions', qIdx, 'contentCases'],
+                  message: `contentCases key "${key}" contains numeric digits across variants; changing answer-affecting numbers is disallowed to preserve equal difficulty`,
+                });
+              }
+            }
+
+            const optOverrideKeys = new Set<string>();
+            for (const cCase of q.contentCases) {
+              if (cCase.optionOverrides) {
+                for (const k of Object.keys(cCase.optionOverrides)) optOverrideKeys.add(k);
+              }
+            }
+            for (const optId of optOverrideKeys) {
+              const baseText = q.options.find((o) => o.id === optId)?.text ?? '';
+              const baseNums = (baseText.match(/\d+(?:\.\d+)?/g) ?? []).join(',');
+              for (const [cIdx, cCase] of q.contentCases.entries()) {
+                const ov = cCase.optionOverrides?.[optId];
+                if (ov !== undefined) {
+                  const ovNums = (ov.match(/\d+(?:\.\d+)?/g) ?? []).join(',');
+                  if (ovNums !== baseNums) {
+                    ctx.addIssue({
+                      code: z.ZodIssueCode.custom,
+                      path: [
+                        'sections',
+                        sIdx,
+                        'questions',
+                        qIdx,
+                        'contentCases',
+                        cIdx,
+                        'optionOverrides',
+                      ],
+                      message: `contentCase optionOverrides for ${optId} altered numeric values (${baseNums} -> ${ovNums})`,
+                    });
+                  }
+                }
+              }
             }
           }
         }

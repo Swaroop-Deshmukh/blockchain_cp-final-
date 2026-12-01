@@ -365,6 +365,7 @@ export async function createForensicsService(config: ForensicsServiceConfig): Pr
   app.get('/health', async () => ({
     ok: true,
     service: 'forensics',
+    version: '0.1.0',
     ocrSupported: false,
   }));
 

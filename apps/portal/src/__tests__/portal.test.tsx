@@ -51,6 +51,9 @@ describe('apps/portal shell & Phase 4 views', () => {
     renderPortalAt('/public/status');
     expect(screen.getByText('Public Exam Verification Status')).toBeInTheDocument();
 
+    renderPortalAt('/system');
+    expect(screen.getByRole('heading', { name: /System Status/i })).toBeInTheDocument();
+
     fireEvent.click(screen.getAllByTestId('theme-toggle')[0]!);
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });

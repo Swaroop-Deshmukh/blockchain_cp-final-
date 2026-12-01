@@ -32,7 +32,7 @@ export function createRelayApp(dataDir: string): { app: FastifyInstance; storage
   void app.register(cors, { origin: true });
 
   app.get('/health', async () => {
-    return { ok: true, service: 'relay', ...storage.getStats() };
+    return { ok: true, service: 'relay', version: '0.1.0', ...storage.getStats() };
   });
 
   app.post('/blobs', async (req, reply) => {

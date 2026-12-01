@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
+import { performance } from 'node:perf_hooks';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
@@ -7,7 +9,7 @@ import { AbiCoder, JsonRpcProvider, solidityPackedKeccak256 } from 'ethers';
 import { Redis } from 'ioredis';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
-import { z } from 'zod';
+import { ZodError, z } from 'zod';
 import { connectProtocol, type ProtocolAddresses } from '@paperguard/contracts-sdk';
 import { ROLES, type Role } from '@paperguard/shared';
 import {
@@ -25,74 +27,49 @@ import {
   verifyPasswordScrypt,
   verifyTotpCode,
 } from './auth.js';
+import {
+  AdmitCardJsonResponseSchema,
+  AttendancePatchInputSchema,
+  AttendanceResponseSchema,
+  AuditExamResponseSchema,
+  AuditVerifyResponseSchema,
+  CandidateLoginInputSchema,
+  CandidateLoginResponseSchema,
+  CentresListResponseSchema,
+  CsvImportInputSchema,
+  CsvImportResponseSchema,
+  CustodiansListResponseSchema,
+  DeliveriesListResponseSchema,
+  ErrorResponseSchema,
+  EventsListResponseSchema,
+  ExamSingleResponseSchema,
+  ExamsListResponseSchema,
+  HealthResponseSchema,
+  PrintedResponseSchema,
+  PublicStatusResponseSchema,
+  SeatsListResponseSchema,
+  SessionMeResponseSchema,
+  SiweNonceInputSchema,
+  SiweNonceResponseSchema,
+  SiweVerifyInputSchema,
+  SiweVerifyResponseSchema,
+  StaffLoginInputSchema,
+  StaffLoginResponseSchema,
+  SubmissionInputSchema,
+  SubmissionSingleResponseSchema,
+  SubmissionsListResponseSchema,
+  SystemStatusResponseSchema,
+  allowlistResponse,
+} from './schemas.js';
 import { ApiStorage } from './storage.js';
 void AbiCoder;
+
+export * from './schemas.js';
 
 export interface SessionInfo {
   userId: string;
   role: Role;
   subject: string;
-}
-
-const SiweNonceSchema = z.object({
-  address: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
-  chainId: z.number().int().positive().default(31337),
-});
-
-const SiweVerifySchema = z.object({
-  message: z.string().min(20),
-  signature: z.string().regex(/^0x[0-9a-fA-F]+$/),
-  nonce: z.string().min(8),
-});
-
-const StaffLoginSchema = z.object({
-  username: z.string().min(1),
-  password: z.string().min(1),
-  totpCode: z.string().regex(/^\d{6}$/),
-});
-
-const CandidateLoginSchema = z.object({
-  examId: z.string().min(1),
-  seatId: z.string().min(1),
-  admitCode: z.string().min(1),
-});
-
-// Reject any payload trying to send secret keys, shares, or exam plaintext to the API
-const FORBIDDEN_SECRET_FIELDS = new Set([
-  'privateKey',
-  'secretKey',
-  'x25519SecretKey',
-  'aesKey',
-  'sectionKey',
-  'share',
-  'shares',
-  'limbValues',
-  'plaintext',
-  'paperJson',
-  'decryptedPaper',
-  'decryptedSections',
-  'rawPaper',
-  'tracingReference',
-  'questions',
-  'answerKey',
-  'codewords',
-]);
-
-function containsForbiddenField(obj: unknown): string | null {
-  if (!obj || typeof obj !== 'object') return null;
-  if (Array.isArray(obj)) {
-    for (const item of obj) {
-      const hit = containsForbiddenField(item);
-      if (hit) return hit;
-    }
-    return null;
-  }
-  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
-    if (FORBIDDEN_SECRET_FIELDS.has(k)) return k;
-    const hit = containsForbiddenField(v);
-    if (hit) return hit;
-  }
-  return null;
 }
 
 export interface ApiServerConfig {
@@ -102,6 +79,19 @@ export interface ApiServerConfig {
   rpcUrl?: string;
   deploymentsPath?: string;
   admitHmacSecret?: string;
+  logsDir?: string;
+}
+
+function readLogTail(logsDir: string, filename: string, maxLines = 30): string[] {
+  const fullPath = path.join(logsDir, filename);
+  try {
+    if (!fs.existsSync(fullPath)) return [];
+    const content = fs.readFileSync(fullPath, 'utf8');
+    const lines = content.split(/\r?\n/).filter((line) => line.length > 0);
+    return lines.slice(-maxLines);
+  } catch {
+    return [];
+  }
 }
 
 export async function createApiServer(config: ApiServerConfig): Promise<{
@@ -115,6 +105,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
   const redis = new Redis(config.redisUrl);
   const redisSub = new Redis(config.redisUrl);
   const domain = config.domain ?? '127.0.0.1:4000';
+  const logsDir = config.logsDir ?? process.env.LOGS_DIR ?? path.resolve(process.cwd(), 'logs');
   const admitHmacKey =
     config.admitHmacSecret ?? process.env.API_ADMIT_SECRET ?? bytesToHex(randomBytes(32));
 
@@ -122,16 +113,19 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
   await app.register(cors, { origin: true });
   await app.register(websocket);
 
-  // Global guard: API must NEVER receive keys, shares, or exam plaintext
-  app.addHook('preValidation', async (req, reply) => {
-    if (req.body) {
-      const forbidden = containsForbiddenField(req.body);
-      if (forbidden) {
-        return reply.code(400).send({
-          error: `Forbidden secret/plaintext field "${forbidden}" rejected by API security boundary`,
-        });
-      }
+  // Strict schema validation errors map cleanly to HTTP 400 with allowlisted error payload
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof ZodError) {
+      const first = err.issues[0];
+      return reply.code(400).send(
+        allowlistResponse(ErrorResponseSchema, {
+          error: `Strict allowlist validation failed: ${first?.path.join('.') || 'body'} ${first?.message ?? 'invalid payload'}`,
+        }),
+      );
     }
+    const status = (err as { statusCode?: number }).statusCode ?? 500;
+    const msg = err instanceof Error ? err.message : 'Internal server error';
+    return reply.code(status).send(allowlistResponse(ErrorResponseSchema, { error: msg }));
   });
 
   const wsClients = new Set<{ send: (data: string) => void }>();
@@ -166,10 +160,16 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
     return async (req: FastifyRequest, reply: FastifyReply) => {
       const session = await getSession(req);
       if (!session) {
-        return reply.code(401).send({ error: 'Authentication required' });
+        return reply
+          .code(401)
+          .send(allowlistResponse(ErrorResponseSchema, { error: 'Authentication required' }));
       }
       if (!allowed.includes(session.role)) {
-        return reply.code(403).send({ error: `Forbidden for role ${session.role}` });
+        return reply.code(403).send(
+          allowlistResponse(ErrorResponseSchema, {
+            error: `Forbidden for role ${session.role}`,
+          }),
+        );
       }
       (req as FastifyRequest & { session: SessionInfo }).session = session;
     };
@@ -178,12 +178,343 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
   app.get('/health', async () => {
     await storage.prisma.$queryRaw`SELECT 1`;
     const pong = await redis.ping();
-    return { ok: true, service: 'api', db: 'ok', redis: pong };
+    return allowlistResponse(HealthResponseSchema, {
+      ok: true,
+      service: 'api',
+      version: '0.1.0',
+      db: 'ok',
+      redis: pong,
+    });
+  });
+
+  app.get('/system/status', async () => {
+    const rpcUrl = config.rpcUrl ?? process.env.RPC_URL ?? 'http://127.0.0.1:8545';
+    const probeHttp = async (
+      id: string,
+      name: string,
+      role: string,
+      port: number,
+      url: string,
+      logFile: string,
+      isHtmlApp = false,
+    ) => {
+      const t0 = performance.now();
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
+        const latencyMs = Number((performance.now() - t0).toFixed(2));
+        if (!res.ok) {
+          return {
+            id,
+            name,
+            role,
+            port,
+            url,
+            healthy: false,
+            version: null,
+            latencyMs,
+            detail: `HTTP ${res.status}`,
+            error: `HTTP ${res.status}`,
+            lastLogLines: readLogTail(logsDir, logFile, 30),
+          };
+        }
+        let version: string | null = null;
+        let detail: string | null = null;
+        if (isHtmlApp) {
+          version = '0.1.0';
+          detail = 'Vite dev server serving SPA';
+        } else {
+          const data = (await res.json().catch(() => ({}))) as {
+            version?: string;
+            service?: string;
+          };
+          version = data.version ?? '0.1.0';
+          detail = data.service ?? 'healthy';
+        }
+        return {
+          id,
+          name,
+          role,
+          port,
+          url,
+          healthy: true,
+          version,
+          latencyMs,
+          detail,
+          error: null,
+          lastLogLines: readLogTail(logsDir, logFile, 30),
+        };
+      } catch (err) {
+        return {
+          id,
+          name,
+          role,
+          port,
+          url,
+          healthy: false,
+          version: null,
+          latencyMs: Number((performance.now() - t0).toFixed(2)),
+          detail: null,
+          error: err instanceof Error ? err.message : 'Unreachable',
+          lastLogLines: readLogTail(logsDir, logFile, 30),
+        };
+      }
+    };
+
+    const probePostgres = async () => {
+      const t0 = performance.now();
+      const dbUrlStr =
+        config.databaseUrl ??
+        process.env.DATABASE_URL ??
+        'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5433/paperguard';
+      let pgPortNum = 5433;
+      try {
+        pgPortNum = Number(new URL(dbUrlStr).port || 5433);
+      } catch {
+        pgPortNum = 5433;
+      }
+      try {
+        const rows = (await storage.prisma.$queryRaw`SELECT version()`) as Array<{
+          version?: string;
+        }>;
+        const ver = rows[0]?.version?.split(' ').slice(0, 2).join(' ') ?? 'PostgreSQL 16';
+        return {
+          id: 'postgres',
+          name: 'PostgreSQL (Docker)',
+          role: 'Database',
+          port: pgPortNum,
+          url: `postgresql://127.0.0.1:${pgPortNum}/paperguard`,
+          healthy: true,
+          version: ver,
+          latencyMs: Number((performance.now() - t0).toFixed(2)),
+          detail: 'Connected',
+          error: null,
+          lastLogLines: readLogTail(logsDir, 'docker.log', 30),
+        };
+      } catch (err) {
+        return {
+          id: 'postgres',
+          name: 'PostgreSQL (Docker)',
+          role: 'Database',
+          port: pgPortNum,
+          url: `postgresql://127.0.0.1:${pgPortNum}/paperguard`,
+          healthy: false,
+          version: null,
+          latencyMs: Number((performance.now() - t0).toFixed(2)),
+          detail: null,
+          error: err instanceof Error ? err.message : 'DB unreachable',
+          lastLogLines: readLogTail(logsDir, 'docker.log', 30),
+        };
+      }
+    };
+
+    const probeRedis = async () => {
+      const t0 = performance.now();
+      let redisPortNum = 6380;
+      try {
+        redisPortNum = Number(new URL(config.redisUrl).port || 6380);
+      } catch {
+        redisPortNum = 6380;
+      }
+      try {
+        const info = await redis.info('server');
+        const m = /^redis_version:([^\r\n]+)/m.exec(info);
+        return {
+          id: 'redis',
+          name: 'Redis (Docker)',
+          role: 'Session & Pub/Sub',
+          port: redisPortNum,
+          url: `redis://127.0.0.1:${redisPortNum}`,
+          healthy: true,
+          version: m ? `Redis ${m[1]}` : 'Redis 7',
+          latencyMs: Number((performance.now() - t0).toFixed(2)),
+          detail: 'PONG',
+          error: null,
+          lastLogLines: readLogTail(logsDir, 'docker.log', 30),
+        };
+      } catch (err) {
+        return {
+          id: 'redis',
+          name: 'Redis (Docker)',
+          role: 'Session & Pub/Sub',
+          port: redisPortNum,
+          url: `redis://127.0.0.1:${redisPortNum}`,
+          healthy: false,
+          version: null,
+          latencyMs: Number((performance.now() - t0).toFixed(2)),
+          detail: null,
+          error: err instanceof Error ? err.message : 'Redis unreachable',
+          lastLogLines: readLogTail(logsDir, 'docker.log', 30),
+        };
+      }
+    };
+
+    const probeHardhat = async () => {
+      const t0 = performance.now();
+      try {
+        const [blkRes, verRes] = await Promise.all([
+          fetch(rpcUrl, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', method: 'eth_blockNumber', params: [], id: 1 }),
+            signal: AbortSignal.timeout(1500),
+          }),
+          fetch(rpcUrl, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0',
+              method: 'web3_clientVersion',
+              params: [],
+              id: 2,
+            }),
+            signal: AbortSignal.timeout(1500),
+          }),
+        ]);
+        const blkJson = (await blkRes.json()) as { result?: string };
+        const verJson = (await verRes.json()) as { result?: string };
+        const blockNum = blkJson.result ? parseInt(blkJson.result, 16) : 0;
+        return {
+          id: 'hardhat',
+          name: 'Hardhat EVM Node',
+          role: 'Local Test Chain (31337)',
+          port: 8545,
+          url: rpcUrl,
+          healthy: Boolean(blkJson.result),
+          version: verJson.result ?? 'HardhatNetwork',
+          latencyMs: Number((performance.now() - t0).toFixed(2)),
+          detail: `Block #${blockNum}`,
+          error: null,
+          lastLogLines: readLogTail(logsDir, 'hardhat.log', 30),
+        };
+      } catch (err) {
+        return {
+          id: 'hardhat',
+          name: 'Hardhat EVM Node',
+          role: 'Local Test Chain (31337)',
+          port: 8545,
+          url: rpcUrl,
+          healthy: false,
+          version: null,
+          latencyMs: Number((performance.now() - t0).toFixed(2)),
+          detail: null,
+          error: err instanceof Error ? err.message : 'RPC unreachable',
+          lastLogLines: readLogTail(logsDir, 'hardhat.log', 30),
+        };
+      }
+    };
+
+    const selfApiEntry = {
+      id: 'api',
+      name: 'PaperGuard API',
+      role: 'Read Metadata & Auth',
+      port: Number(process.env.API_PORT ?? 4000),
+      url: `http://${domain}/health`,
+      healthy: true,
+      version: '0.1.0',
+      latencyMs: 0,
+      detail: 'Self (Allowlisted Zod API)',
+      error: null,
+      lastLogLines: readLogTail(logsDir, 'api.log', 30),
+    };
+
+    const results = await Promise.all([
+      probePostgres(),
+      probeRedis(),
+      probeHardhat(),
+      Promise.resolve(selfApiEntry),
+      probeHttp(
+        'relay',
+        'Encrypted Relay',
+        'Ciphertext & Mailbox',
+        4001,
+        'http://127.0.0.1:4001/health',
+        'relay.log',
+      ),
+      probeHttp(
+        'board',
+        'Board Node',
+        'Sealing & Anchoring',
+        4002,
+        'http://127.0.0.1:4002/health',
+        'board.log',
+      ),
+      probeHttp(
+        'forensics',
+        'Forensics Engine',
+        'RAM Leak Tracing',
+        4003,
+        'http://127.0.0.1:4003/health',
+        'forensics.log',
+      ),
+      probeHttp(
+        'indexer',
+        'Chain Indexer',
+        'Event Syncer',
+        4004,
+        'http://127.0.0.1:4004/health',
+        'indexer.log',
+      ),
+      ...[1, 2, 3, 4, 5].map((n) =>
+        probeHttp(
+          `custodian-${n}`,
+          `Custodian Node ${n}`,
+          'Quorum Share Re-encryptor',
+          4010 + n,
+          `http://127.0.0.1:${4010 + n}/health`,
+          `custodian-${n}.log`,
+        ),
+      ),
+      ...[0, 1, 2].map((c) =>
+        probeHttp(
+          `centre-${c}`,
+          `Centre Node ${c + 1} (index ${c})`,
+          'RAM Decryption & CBT',
+          4021 + c,
+          `http://127.0.0.1:${4021 + c}/health`,
+          `centre-${c}.log`,
+        ),
+      ),
+      probeHttp(
+        'portal',
+        'Operations Portal',
+        'Web App',
+        5173,
+        'http://127.0.0.1:5173',
+        'portal.log',
+        true,
+      ),
+      probeHttp(
+        'exam-client',
+        'CBT Exam Client',
+        'Web App',
+        5174,
+        'http://127.0.0.1:5174',
+        'exam-client.log',
+        true,
+      ),
+      probeHttp(
+        'print-station',
+        'Offline Print Station',
+        'Web App',
+        5175,
+        'http://127.0.0.1:5175',
+        'print-station.log',
+        true,
+      ),
+    ]);
+
+    return allowlistResponse(SystemStatusResponseSchema, {
+      checkedAt: new Date().toISOString(),
+      healthyCount: results.filter((s) => s.healthy).length,
+      totalCount: results.length,
+      logsDir,
+      services: results,
+    });
   });
 
   // 1. SIWE Wallet Auth (custodians / board / centres)
   app.post('/auth/siwe/nonce', async (req) => {
-    const body = SiweNonceSchema.parse(req.body);
+    const body = SiweNonceInputSchema.parse(req.body);
     const nonce = bytesToHex(randomBytes(16));
     await redis.set(`siwe:nonce:${nonce}`, body.address.toLowerCase(), 'EX', 300);
     const message = buildSiweMessage({
@@ -195,14 +526,16 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
       nonce,
       issuedAt: new Date().toISOString(),
     });
-    return { nonce, message };
+    return allowlistResponse(SiweNonceResponseSchema, { nonce, message });
   });
 
   app.post('/auth/siwe/verify', async (req, reply) => {
-    const body = SiweVerifySchema.parse(req.body);
+    const body = SiweVerifyInputSchema.parse(req.body);
     const expectedAddr = await redis.get(`siwe:nonce:${body.nonce}`);
     if (!expectedAddr) {
-      return reply.code(401).send({ error: 'Invalid or expired SIWE nonce' });
+      return reply
+        .code(401)
+        .send(allowlistResponse(ErrorResponseSchema, { error: 'Invalid or expired SIWE nonce' }));
     }
     await redis.del(`siwe:nonce:${body.nonce}`);
 
@@ -210,11 +543,19 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
     try {
       verified = parseAndVerifySiweSignature(body.message, body.signature, body.nonce);
     } catch (err) {
-      return reply.code(401).send({ error: err instanceof Error ? err.message : 'SIWE invalid' });
+      return reply.code(401).send(
+        allowlistResponse(ErrorResponseSchema, {
+          error: err instanceof Error ? err.message : 'SIWE invalid',
+        }),
+      );
     }
 
     if (verified.address.toLowerCase() !== expectedAddr.toLowerCase()) {
-      return reply.code(401).send({ error: 'Wallet address does not match nonce challenge' });
+      return reply.code(401).send(
+        allowlistResponse(ErrorResponseSchema, {
+          error: 'Wallet address does not match nonce challenge',
+        }),
+      );
     }
 
     const users = await storage.prisma.userAccount.findMany({ where: { active: true } });
@@ -222,7 +563,11 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
       (u) => u.walletAddress?.toLowerCase() === verified.address.toLowerCase(),
     );
     if (!account || !ROLES.includes(account.role as Role)) {
-      return reply.code(403).send({ error: 'Wallet not registered for any PaperGuard role' });
+      return reply.code(403).send(
+        allowlistResponse(ErrorResponseSchema, {
+          error: 'Wallet not registered for any PaperGuard role',
+        }),
+      );
     }
 
     const token = await issueSession({
@@ -230,12 +575,16 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
       role: account.role as Role,
       subject: verified.address,
     });
-    return { token, role: account.role, address: verified.address };
+    return allowlistResponse(SiweVerifyResponseSchema, {
+      token,
+      role: account.role,
+      address: verified.address,
+    });
   });
 
   // 2. Staff Password + TOTP Login
   app.post('/auth/staff/login', async (req, reply) => {
-    const body = StaffLoginSchema.parse(req.body);
+    const body = StaffLoginInputSchema.parse(req.body);
     const account = await storage.prisma.userAccount.findUnique({
       where: { username: body.username },
     });
@@ -247,7 +596,11 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
       !verifyPasswordScrypt(body.password, account.passwordHash) ||
       !verifyTotpCode(account.totpSecret, body.totpCode)
     ) {
-      return reply.code(401).send({ error: 'Invalid credentials or TOTP code' });
+      return reply.code(401).send(
+        allowlistResponse(ErrorResponseSchema, {
+          error: 'Invalid credentials or TOTP code',
+        }),
+      );
     }
 
     const token = await issueSession({
@@ -255,21 +608,29 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
       role: account.role as Role,
       subject: account.username ?? account.id,
     });
-    return { token, role: account.role, username: account.username };
+    return allowlistResponse(StaffLoginResponseSchema, {
+      token,
+      role: account.role,
+      username: account.username,
+    });
   });
 
   // 3. Candidate Seat ID + Admit Code Login
   app.post('/auth/candidate/login', async (req, reply) => {
-    const body = CandidateLoginSchema.parse(req.body);
+    const body = CandidateLoginInputSchema.parse(req.body);
     const seat = await storage.prisma.candidateSeat.findUnique({
       where: { examId_seatId: { examId: body.examId, seatId: body.seatId } },
     });
     if (!seat) {
-      return reply.code(401).send({ error: 'Invalid seatId or admit code' });
+      return reply
+        .code(401)
+        .send(allowlistResponse(ErrorResponseSchema, { error: 'Invalid seatId or admit code' }));
     }
     const candidateHash = hashAdmitCode(body.admitCode);
     if (!constantTimeEqual(utf8ToBytes(candidateHash), utf8ToBytes(seat.admitCodeHash))) {
-      return reply.code(401).send({ error: 'Invalid seatId or admit code' });
+      return reply
+        .code(401)
+        .send(allowlistResponse(ErrorResponseSchema, { error: 'Invalid seatId or admit code' }));
     }
 
     const token = await issueSession({
@@ -277,47 +638,55 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
       role: 'candidate',
       subject: `${seat.examId}:${seat.seatId}`,
     });
-    return {
+    return allowlistResponse(CandidateLoginResponseSchema, {
       token,
       role: 'candidate',
       examId: seat.examId,
       centreIndex: seat.centreIndex,
       seatId: seat.seatId,
       candidateName: seat.candidateName,
-    };
+    });
   });
 
   app.get('/auth/me', async (req, reply) => {
     const session = await getSession(req);
-    if (!session) return reply.code(401).send({ error: 'Not authenticated' });
-    return session;
+    if (!session) {
+      return reply
+        .code(401)
+        .send(allowlistResponse(ErrorResponseSchema, { error: 'Not authenticated' }));
+    }
+    return allowlistResponse(SessionMeResponseSchema, session);
   });
 
-  // Public & RBAC-protected read endpoints (metadata/hashes only, never secrets)
+  // Public & RBAC-protected read endpoints (explicitly Zod-allowlisted; extra fields stripped)
   app.get('/exams', async () => {
     const exams = await storage.prisma.examRecord.findMany({ orderBy: { updatedAt: 'desc' } });
-    return { exams };
+    return allowlistResponse(ExamsListResponseSchema, { exams });
   });
 
   app.get('/exams/:examId', async (req, reply) => {
     const { examId } = req.params as { examId: string };
     const exam = await storage.prisma.examRecord.findUnique({ where: { examId } });
-    if (!exam) return reply.code(404).send({ error: 'Exam not found' });
-    return { exam };
+    if (!exam) {
+      return reply
+        .code(404)
+        .send(allowlistResponse(ErrorResponseSchema, { error: 'Exam not found' }));
+    }
+    return allowlistResponse(ExamSingleResponseSchema, { exam });
   });
 
   app.get('/custodians', async () => {
     const custodians = await storage.prisma.custodianRecord.findMany({
       orderBy: { label: 'asc' },
     });
-    return { custodians };
+    return allowlistResponse(CustodiansListResponseSchema, { custodians });
   });
 
   app.get('/centres', async () => {
     const centres = await storage.prisma.centreRecord.findMany({
       orderBy: { centreIndex: 'asc' },
     });
-    return { centres };
+    return allowlistResponse(CentresListResponseSchema, { centres });
   });
 
   app.get('/events', async (req) => {
@@ -327,7 +696,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
       orderBy: [{ blockNumber: 'desc' }, { logIndex: 'desc' }],
       take,
     });
-    return { events };
+    return allowlistResponse(EventsListResponseSchema, { events });
   });
 
   app.get(
@@ -339,7 +708,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         where: { examId },
         orderBy: [{ centreIndex: 'asc' }, { custodianAddress: 'asc' }],
       });
-      return { deliveries };
+      return allowlistResponse(DeliveriesListResponseSchema, { deliveries });
     },
   );
 
@@ -362,7 +731,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         codewordMerkleRoot: true,
       },
     });
-    return { exams };
+    return allowlistResponse(PublicStatusResponseSchema, { exams });
   });
 
   app.get(
@@ -454,7 +823,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
       const page = Math.min(totalPages, Math.max(1, Number(q.page ?? 1) || 1));
       const seats = filtered.slice((page - 1) * limit, page * limit);
 
-      return {
+      return allowlistResponse(SeatsListResponseSchema, {
         seats,
         total,
         page,
@@ -462,7 +831,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         conflictCount,
         presentCount,
         printedCount,
-      };
+      });
     },
   );
 
@@ -471,11 +840,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
     { preHandler: requireRoles(['board_admin', 'centre_admin']) },
     async (req, reply) => {
       const { examId } = req.params as { examId: string };
-      const body = z
-        .object({
-          csv: z.string().min(1),
-        })
-        .parse(req.body);
+      const body = CsvImportInputSchema.parse(req.body);
 
       const centres = await storage.prisma.centreRecord.findMany();
       const centreCodeToIdx = new Map<string, number>();
@@ -490,7 +855,9 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         .map((l) => l.trim())
         .filter((l) => l.length > 0);
       if (lines.length === 0) {
-        return reply.code(400).send({ error: 'CSV payload is empty' });
+        return reply
+          .code(400)
+          .send(allowlistResponse(ErrorResponseSchema, { error: 'CSV payload is empty' }));
       }
 
       const headerParts = lines[0]!.split(',').map((h) => h.trim().toLowerCase());
@@ -598,13 +965,13 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         generatedAdmitCodes.push({ seatId: parsed.data.seatId, admitCode, centreIndex });
       }
 
-      return {
+      return allowlistResponse(CsvImportResponseSchema, {
         importedCount,
         conflictCount,
         errorCount: errors.length,
         errors,
         generatedAdmitCodes,
-      };
+      });
     },
   );
 
@@ -613,9 +980,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
     { preHandler: requireRoles(['board_admin', 'centre_admin', 'print_operator']) },
     async (req, reply) => {
       const { examId, seatId } = req.params as { examId: string; seatId: string };
-      const body = z
-        .object({ status: z.enum(['registered', 'present', 'absent']) })
-        .parse(req.body);
+      const body = AttendancePatchInputSchema.parse(req.body);
       try {
         const seat = await storage.prisma.candidateSeat.update({
           where: { examId_seatId: { examId, seatId } },
@@ -635,9 +1000,13 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
             conflictReason: true,
           },
         });
-        return { seat };
+        return allowlistResponse(AttendanceResponseSchema, { seat });
       } catch {
-        return reply.code(404).send({ error: `Seat ${seatId} not found for exam ${examId}` });
+        return reply.code(404).send(
+          allowlistResponse(ErrorResponseSchema, {
+            error: `Seat ${seatId} not found for exam ${examId}`,
+          }),
+        );
       }
     },
   );
@@ -653,9 +1022,11 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
           data: { printedAt: new Date() },
           select: { id: true, examId: true, seatId: true, printedAt: true },
         });
-        return { seat };
+        return allowlistResponse(PrintedResponseSchema, { seat });
       } catch {
-        return reply.code(404).send({ error: `Seat ${seatId} not found` });
+        return reply
+          .code(404)
+          .send(allowlistResponse(ErrorResponseSchema, { error: `Seat ${seatId} not found` }));
       }
     },
   );
@@ -670,7 +1041,9 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         where: { examId_seatId: { examId, seatId } },
       });
       if (!seat) {
-        return reply.code(404).send({ error: `Seat ${seatId} not found` });
+        return reply
+          .code(404)
+          .send(allowlistResponse(ErrorResponseSchema, { error: `Seat ${seatId} not found` }));
       }
       const centre = await storage.prisma.centreRecord.findUnique({
         where: { centreIndex: seat.centreIndex },
@@ -695,7 +1068,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
 
       if (format === 'json') {
         const qrDataUrl = await QRCode.toDataURL(qrPayload, { margin: 1, width: 220 });
-        return {
+        return allowlistResponse(AdmitCardJsonResponseSchema, {
           examId,
           seatId: seat.seatId,
           candidateName: seat.candidateName,
@@ -704,7 +1077,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
           signedToken: sigToken,
           qrPayload,
           qrDataUrl,
-        };
+        });
       }
 
       const qrPng = await QRCode.toBuffer(qrPayload, { margin: 1, width: 180 });
@@ -770,15 +1143,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
   // Non-secret score summary submitted by centre-node over HTTP
   app.post('/exams/:examId/submissions', async (req) => {
     const { examId } = req.params as { examId: string };
-    const body = z
-      .object({
-        centreIndex: z.number().int().min(0),
-        seatId: z.string().min(1),
-        scoreEarned: z.number().min(0),
-        scoreTotal: z.number().positive(),
-        answeredCount: z.number().int().min(0),
-      })
-      .parse(req.body);
+    const body = SubmissionInputSchema.parse(req.body);
 
     const record = await storage.prisma.examSubmissionSummary.upsert({
       where: { examId_seatId: { examId, seatId: body.seatId } },
@@ -798,7 +1163,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         answeredCount: body.answeredCount,
       },
     });
-    return { submission: record };
+    return allowlistResponse(SubmissionSingleResponseSchema, { submission: record });
   });
 
   app.get(
@@ -810,7 +1175,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         where: { examId },
         orderBy: { submittedAt: 'desc' },
       });
-      return { submissions };
+      return allowlistResponse(SubmissionsListResponseSchema, { submissions });
     },
   );
 
@@ -827,7 +1192,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         orderBy: [{ blockNumber: 'asc' }, { logIndex: 'asc' }],
         take: 200,
       });
-      return { batches, events };
+      return allowlistResponse(AuditExamResponseSchema, { batches, events });
     },
   );
 
@@ -906,7 +1271,7 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
     }
 
     const verified = chains.every((c) => c.validChain && c.matchesOnChain !== false);
-    return { examId, verified, chains, batches };
+    return allowlistResponse(AuditVerifyResponseSchema, { examId, verified, chains, batches });
   });
 
   // WebSocket live event stream

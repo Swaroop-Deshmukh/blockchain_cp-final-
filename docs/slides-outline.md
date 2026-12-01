@@ -35,11 +35,11 @@
    - Honest failure limits: 3-colluder `allGuiltyFlaggedRate` (`0%` at 160 bits) & no built-in image OCR.
 
 10. **Real-Stack Attack Simulations (`15 / 15 PASS`)**
-    - Highlight the 2 genuine hardening fixes uncovered during simulation: `centre-node` sender-key/index binding + empty-commitment DoS guard, and `api` `FORBIDDEN_SECRET_FIELDS` expansion.
+    - Highlight key hardening fixes: `centre-node` sender-key/index binding + empty-commitment DoS guard, and replacing API key denylists with strict `.strict()` Zod input & response allowlist schemas.
 
 11. **Benchmarks: Gas (`hardhat-gas-reporter`), 5.21 MB Crypto & API Latency**
     - Embed [`docs/charts/gas-chart.png`](./charts/gas-chart.png), [`docs/charts/crypto-5mb-chart.png`](./charts/crypto-5mb-chart.png), and [`docs/charts/api-latency-chart.png`](./charts/api-latency-chart.png).
     - Key highlight: encrypting/decrypting a 5.21 MB paper takes ~`84 ms` / ~`83 ms`; fastify API p50 `< 2 ms`.
 
-12. **Live Demo Recap, Residual Risks & Takeaway**
-    - `pnpm demo:all` TX receipt summary + transparent residual risks + Q&A.
+12. **One-Command Web UI Operation, Residual Risks & Takeaway**
+    - `pnpm start` one-command Windows/Docker launcher -> full UI walkthrough ([`docs/operator-guide.md`](./operator-guide.md)) + honest residual risks (local Hardhat test chain `31337`, no image OCR, text-copy tracing only) + Q&A.

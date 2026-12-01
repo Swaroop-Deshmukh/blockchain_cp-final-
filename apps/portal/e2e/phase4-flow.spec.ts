@@ -94,22 +94,26 @@ test.describe('Phase 4 full multi-context portal workflow against real services'
 
   test.beforeAll(async () => {
     fs.mkdirSync(screenshotsDir, { recursive: true });
-    devAllProc = spawn('node', [path.join(repoRoot, 'scripts', 'dev-all.mjs'), '--no-portal'], {
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        BOARD_PASSPHRASE: DEV_PASSPHRASES.board,
-        CUSTODIAN_1_PASSPHRASE: DEV_PASSPHRASES.custodians[0],
-        CUSTODIAN_2_PASSPHRASE: DEV_PASSPHRASES.custodians[1],
-        CUSTODIAN_3_PASSPHRASE: DEV_PASSPHRASES.custodians[2],
-        CUSTODIAN_4_PASSPHRASE: DEV_PASSPHRASES.custodians[3],
-        CUSTODIAN_5_PASSPHRASE: DEV_PASSPHRASES.custodians[4],
-        CENTRE_0_PASSPHRASE: DEV_PASSPHRASES.centres[0],
-        CENTRE_1_PASSPHRASE: DEV_PASSPHRASES.centres[1],
-        CENTRE_2_PASSPHRASE: DEV_PASSPHRASES.centres[2],
+    devAllProc = spawn(
+      process.execPath,
+      [path.join(repoRoot, 'scripts', 'dev-all.mjs'), '--no-portal', '--allow-existing-db'],
+      {
+        cwd: repoRoot,
+        env: {
+          ...process.env,
+          BOARD_PASSPHRASE: DEV_PASSPHRASES.board,
+          CUSTODIAN_1_PASSPHRASE: DEV_PASSPHRASES.custodians[0],
+          CUSTODIAN_2_PASSPHRASE: DEV_PASSPHRASES.custodians[1],
+          CUSTODIAN_3_PASSPHRASE: DEV_PASSPHRASES.custodians[2],
+          CUSTODIAN_4_PASSPHRASE: DEV_PASSPHRASES.custodians[3],
+          CUSTODIAN_5_PASSPHRASE: DEV_PASSPHRASES.custodians[4],
+          CENTRE_0_PASSPHRASE: DEV_PASSPHRASES.centres[0],
+          CENTRE_1_PASSPHRASE: DEV_PASSPHRASES.centres[1],
+          CENTRE_2_PASSPHRASE: DEV_PASSPHRASES.centres[2],
+        },
+        stdio: 'ignore',
       },
-      stdio: 'ignore',
-    });
+    );
 
     await waitUntil(() => isHttpUp('http://127.0.0.1:4000/health'), 90_000, 'API health');
     await waitUntil(() => isHttpUp('http://127.0.0.1:4002/health'), 90_000, 'board-node health');
@@ -168,7 +172,7 @@ test.describe('Phase 4 full multi-context portal workflow against real services'
             questions: [
               {
                 id: 'Q1',
-                stem: 'Please {{syn:compute}} SHA-256 of block {{n}}.',
+                stem: 'Please {{syn:compute}} SHA-256 of block {{blockTag}}.',
                 options: [
                   { id: 'A', text: 'Digest {{ans}}' },
                   { id: 'B', text: 'Digest {{alt1}}' },
@@ -177,12 +181,12 @@ test.describe('Phase 4 full multi-context portal workflow against real services'
                 contentCases: [
                   {
                     id: 'c0',
-                    substitutions: { n: '1', ans: 'H1', alt1: 'H2' },
+                    substitutions: { blockTag: 'Alpha', ans: 'Canonical', alt1: 'Decoy' },
                     correctOptionId: 'A',
                   },
                   {
                     id: 'c1',
-                    substitutions: { n: '2', ans: 'H3', alt1: 'H4' },
+                    substitutions: { blockTag: 'Beta', ans: 'Verified', alt1: 'Baseline' },
                     correctOptionId: 'A',
                   },
                 ],

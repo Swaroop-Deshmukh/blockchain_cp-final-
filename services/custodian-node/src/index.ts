@@ -378,6 +378,7 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
   app.get('/health', async () => ({
     ok: true,
     service: `custodian-node-${config.custodianNumber}`,
+    version: '0.1.0',
     custodianNumber: config.custodianNumber,
     address: identity.evmAddress,
     x25519PublicKeyHex: identity.x25519PublicKeyHex,

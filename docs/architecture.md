@@ -26,8 +26,8 @@ flowchart TB
     end
 
     REL["relay (:4001)\nSHA-256 blobs + mailboxes\nNever decrypts"]
-    API["api (:4000)\nFastify + Postgres + Redis + WS\nRejects secrets/plaintext"]
-    IDX["indexer\nChain events -> Postgres + Redis"]
+    API["api (:4000)\nFastify + Postgres + Redis + WS\nStrict Zod allowlists"]
+    IDX["indexer (:4004)\nChain events -> Postgres + Redis"]
 
     subgraph Apps["Operator & Exam Workstations"]
         PORTAL["apps/portal (:5173)\nMission Control, Wizard, Consoles, Admin, Forensics, Explorer"]
@@ -73,18 +73,18 @@ flowchart TB
 | `@paperguard/board-node` | `services/board-node` | Prepares variants, encrypts sections, splits keys, commits roots on-chain, holds encrypted tracing reference, zeroises RAM. |
 | `@paperguard/custodian-node` | `services/custodian-node` | Isolated scrypt keystore + EVM signer; approves release & ECIES re-encrypts shares to target centres. |
 | `@paperguard/centre-node` | `services/centre-node` | Rebuilds `K(c,s)` strictly in RAM from `>= 3` verified shares, decrypts sections, serves `exam-client`, scores CBT & anchors `AuditLog`. |
-| `@paperguard/api` | `services/api` | Postgres/Redis REST+WS API (SIWE, TOTP, candidate login, CSV import, QR/PDF admit cards, public status, audit chain verification). |
-| `@paperguard/indexer` | `services/indexer` | Idempotent chain event sync with `(txHash, logIndex)` dedup & block cursor persistence. |
-| `@paperguard/forensics` | `services/forensics` | Post-exam leak tracer service (`:4003`) & `trace-report` CLI producing JSON + `pdf-lib` reports & on-chain Merkle proofs. |
-| `@paperguard/portal` | `apps/portal` | Unified Next/Vite web console for Board, Admin, Custodians, Centres, Auditors, Chain Explorer & Public Status. |
+| `@paperguard/api` | `services/api` | Postgres/Redis REST+WS API (SIWE, TOTP, candidate login, CSV import, QR/PDF admit cards, public status, audit chain verification, `/system/status` health/log tail). Enforces strict `.strict()` input validation and Zod allowlist response schemas (`services/api/src/schemas.ts`). |
+| `@paperguard/indexer` | `services/indexer` | Idempotent chain event sync with `(txHash, logIndex)` dedup, block cursor persistence, and `/health` probe on `:4004`. |
+| `@paperguard/forensics` | `services/forensics` | Post-exam leak tracer service (`:4003`) & `trace-report` CLI producing JSON + `pdf-lib` reports & on-chain Merkle proofs. Text/selectable PDF only (`ocrSupported: false`). |
+| `@paperguard/portal` | `apps/portal` | Unified React/Vite web console (`:5173`) for Board, Admin, Custodians, Centres, Auditors, Chain Explorer, Public Status, System Status (`/system`), and `chainId 31337` Dev Controls (including `Simulate a leak`). |
 | `@paperguard/exam-client` | `apps/exam-client` | Candidate CBT UI served directly from `centre-node` (`:4021..4023/exam-client/`) & dev port `:5174`. |
-| `@paperguard/print-station` | `apps/print-station` | Offline air-gap printable station generating per-seat watermarked `pdf-lib` booklets. |
+| `@paperguard/print-station` | `apps/print-station` | Offline air-gap printable station (`:5175`) generating per-seat watermarked `pdf-lib` booklets. |
 
 ---
 
 ## 3. Data Isolation Boundary
 
-1. **On-Chain (`ExamRegistry`, `CustodyRegistry`, `ExamRelease`, `AuditLog`)**: Only commitments (`paperHash`, `codewordMerkleRoot`, `commitmentMerkleRoot`, `variantMerkleRoot`, `tracingReferenceHash`, `deliveryHashes`, `AuditLog` rolling `keccak256` accumulators), schedules, lifecycle states, stakes, and X25519 public keys. **Zero AES keys, zero Feldman shares, zero question text, zero candidate PII.**
-2. **PostgreSQL (`services/api`)**: Non-secret exam schedules, centre directories, candidate seat mappings, admit code hashes (`scrypt`/hash), HMAC QR verify state, indexed chain events, and anonymized submission score totals. Protected by global `preValidation` hook rejecting payload keys matching secret/plaintext patterns (`FORBIDDEN_SECRET_FIELDS`).
+1. **On-Chain (`ExamRegistry`, `CustodyRegistry`, `ExamRelease`, `AuditLog`)**: Only commitments (`paperHash`, `codewordMerkleRoot`, `commitmentMerkleRoot`, `variantMerkleRoot`, `tracingReferenceHash`, `deliveryHashes`, `AuditLog` rolling `keccak256` accumulators), schedules, lifecycle states, stakes, and X25519 public keys. **Zero AES keys, zero Feldman shares, zero question text, zero candidate PII.** (Runs on local Hardhat test chain `chainId 31337`.)
+2. **PostgreSQL (`services/api`)**: Non-secret exam schedules, centre directories, candidate seat mappings, admit code hashes (`scrypt`/hash), HMAC QR verify state, indexed chain events, and anonymized submission score totals. Protected by strict Zod input schemas (`.strict()`) rejecting unknown keys and explicit Zod response allowlists stripping any unrecognized/extra fields (`services/api/src/schemas.ts`).
 3. **Ciphertext Relay (`services/relay`)**: Content-addressed ciphertext blobs (verified by SHA-256) and ECIES envelopes bound by AAD (`paperguard:b2c:...` and `paperguard:c2c:...`).
 4. **Centre & Print Station RAM**: Decrypted sections (`K(c,s)` and plaintext JSON) exist solely in transient RAM after `Released` assembly (`assembleExam`) and are never serialized to Postgres, localStorage, or service disk directories.

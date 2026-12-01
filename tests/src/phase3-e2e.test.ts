@@ -39,8 +39,8 @@ const RPC_PORT = 8546;
 const RPC_URL = `http://127.0.0.1:${RPC_PORT}`;
 const DATABASE_URL =
   process.env.DATABASE_URL ??
-  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5432/paperguard';
-const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6379';
+  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5433/paperguard';
+const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6380';
 
 const HARDHAT_KEYS = [
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80', // 0 board
@@ -80,23 +80,23 @@ function makeCanaryPaper(tag: string, canaryStem: string, canaryOption: string):
         questions: [
           {
             id: 'Q1',
-            stem: `${canaryStem} {{syn:compute}} the {{syn:speed}} for value {{v}}.`,
+            stem: `${canaryStem} {{syn:compute}} the {{syn:speed}} for value 10 {{unit}}.`,
             options: [
-              { id: 'A', text: `${canaryOption} {{ans}} m/s` },
-              { id: 'B', text: 'Incorrect option beta {{alt1}}' },
-              { id: 'C', text: 'Incorrect option gamma {{alt2}}' },
-              { id: 'D', text: 'Incorrect option delta {{alt3}}' },
+              { id: 'A', text: `${canaryOption} 20 m/s ({{tagA}})` },
+              { id: 'B', text: 'Incorrect option beta 15 ({{tagB}})' },
+              { id: 'C', text: 'Incorrect option gamma 25' },
+              { id: 'D', text: 'Incorrect option delta 30' },
             ],
             correctOptionId: 'A',
             contentCases: [
               {
                 id: 'c0',
-                substitutions: { v: '10', ans: '20', alt1: '15', alt2: '25', alt3: '30' },
+                substitutions: { unit: 'scalars', tagA: 'strict', tagB: 'nominal' },
                 correctOptionId: 'A',
               },
               {
                 id: 'c1',
-                substitutions: { v: '14', ans: '28', alt1: '18', alt2: '32', alt3: '36' },
+                substitutions: { unit: 'vectors', tagA: 'canonical', tagB: 'baseline' },
                 correctOptionId: 'A',
               },
             ],
@@ -110,15 +110,23 @@ function makeCanaryPaper(tag: string, canaryStem: string, canaryOption: string):
         questions: [
           {
             id: 'Q2',
-            stem: `Second section ${canaryStem} {{syn:compute}} root for {{v}}.`,
+            stem: `Second section ${canaryStem} {{syn:compute}} root for 9 {{medium}}.`,
             options: [
-              { id: 'A', text: 'Root value {{ans}}' },
-              { id: 'B', text: 'Offset value {{alt1}}' },
+              { id: 'A', text: 'Root value 3 ({{tagA}})' },
+              { id: 'B', text: 'Offset value 4 ({{tagB}})' },
             ],
             correctOptionId: 'A',
             contentCases: [
-              { id: 'c0', substitutions: { v: '9', ans: '3', alt1: '4' }, correctOptionId: 'A' },
-              { id: 'c1', substitutions: { v: '16', ans: '4', alt1: '5' }, correctOptionId: 'A' },
+              {
+                id: 'c0',
+                substitutions: { medium: 'air', tagA: 'exact', tagB: 'drift' },
+                correctOptionId: 'A',
+              },
+              {
+                id: 'c1',
+                substitutions: { medium: 'vacuum', tagA: 'pure', tagB: 'skew' },
+                correctOptionId: 'A',
+              },
             ],
             marks: 2,
           },

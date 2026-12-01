@@ -1,6 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
 import {
   JsonRpcProvider,
   NonceManager,
@@ -10,8 +11,10 @@ import {
 } from '../packages/contracts-sdk/dist/index.js';
 import { loadOrCreateNodeKeystore } from '../packages/crypto/dist/index.js';
 
+const requireFromHere = createRequire(import.meta.url);
+
 // Hardhat deterministic dev accounts (chainId 31337 ONLY)
-const HARDHAT_ACCOUNTS = [
+export const HARDHAT_ACCOUNTS = [
   // #0 Board admin
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
   // #1 Treasury
@@ -31,6 +34,10 @@ const HARDHAT_ACCOUNTS = [
 ];
 
 export async function bootstrapLocalEnvironment(options) {
+  const log = (msg) => {
+    options.onLog?.(msg);
+  };
+
   const provider = new JsonRpcProvider(options.rpcUrl, undefined, { cacheTimeout: -1 });
   const net = await provider.getNetwork();
   if (Number(net.chainId) !== 31337) {
@@ -48,6 +55,7 @@ export async function bootstrapLocalEnvironment(options) {
     auditor: auditorWallet.address,
     logger: await boardWallet.getAddress(),
   });
+  log(`[bootstrap] Protocol deployed: ExamRegistry=${deployed.addresses.examRegistry}`);
 
   const deploymentsDir = path.join(options.rootDir, 'contracts', 'deployments');
   fs.mkdirSync(deploymentsDir, { recursive: true });
@@ -60,7 +68,7 @@ export async function bootstrapLocalEnvironment(options) {
   }
 
   // Initialize isolated keystores for board, 5 custodians, 3 centres
-  await loadOrCreateNodeKeystore({
+  const boardId = await loadOrCreateNodeKeystore({
     keystorePath: path.join(options.dataRoot, 'board', 'keystore.json'),
     passphrase: options.passphrases.board,
     evmPrivateKeyHex: HARDHAT_ACCOUNTS[0],
@@ -121,30 +129,61 @@ export async function bootstrapLocalEnvironment(options) {
     await (await protocolBoard.auditLog.getFunction('grantRole')(loggerRole, id.evmAddress)).wait();
   }
 
-  // Reset Postgres schema on fresh chainId 31337 deploy so IndexerCursor & stale exams match fresh chain
-  execSync('pnpm --filter @paperguard/api exec prisma db push --force-reset --skip-generate', {
-    cwd: options.rootDir,
-    env: { ...process.env, DATABASE_URL: options.databaseUrl },
-    stdio: 'inherit',
-  });
-  execSync('pnpm --filter @paperguard/api seed', {
-    cwd: options.rootDir,
+  // Invoke Prisma CLI & Seed directly via Node with argument arrays (never unquoted shell strings)
+  const apiDir = path.join(options.rootDir, 'services', 'api');
+  const prismaPkg = requireFromHere.resolve('prisma/package.json', { paths: [apiDir] });
+  const prismaBin = path.join(path.dirname(prismaPkg), 'build', 'index.js');
+
+  const pushOut = execFileSync(
+    process.execPath,
+    [prismaBin, 'db', 'push', '--force-reset', '--skip-generate'],
+    {
+      cwd: apiDir,
+      env: { ...process.env, DATABASE_URL: options.databaseUrl },
+      encoding: 'utf8',
+      shell: false,
+    },
+  );
+  log(pushOut.trim());
+
+  const seedBin = path.join(apiDir, 'dist', 'seed.js');
+  const auditorTotpSecret =
+    options.auditorTotpSecret ??
+    process.env.AUDITOR_TOTP_SECRET ??
+    'KRSXG5CTMVRXEZLUKRSXG5CTMVRXEZLU';
+  const printOpTotpSecret =
+    options.printOpTotpSecret ??
+    process.env.PRINT_OP_TOTP_SECRET ??
+    'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
+  const seedOut = execFileSync(process.execPath, [seedBin], {
+    cwd: apiDir,
     env: {
       ...process.env,
       DATABASE_URL: options.databaseUrl,
-      BOARD_ADDRESS: await boardWallet.getAddress(),
+      BOARD_ADDRESS: boardId.evmAddress,
       CUSTODIAN_ADDRESSES: custodianAddresses.join(','),
       CENTRE_ADDRESSES: centreAddresses.join(','),
+      AUDITOR_TOTP_SECRET: auditorTotpSecret,
+      PRINT_OP_TOTP_SECRET: printOpTotpSecret,
     },
-    stdio: 'inherit',
+    encoding: 'utf8',
+    shell: false,
   });
+  log(seedOut.trim());
 
   return {
     addresses: deployed.addresses,
     deploymentsPath,
+    boardAddress: boardId.evmAddress,
+    auditorAddress: auditorWallet.address,
+    custodianAddresses,
+    centreAddresses,
     boardKey: HARDHAT_ACCOUNTS[0],
     auditorKey: HARDHAT_ACCOUNTS[2],
     custodianKeys,
     centreKeys,
+    auditorTotpSecret,
+    printOpTotpSecret,
   };
 }

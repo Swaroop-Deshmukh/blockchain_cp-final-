@@ -76,6 +76,8 @@ const TOPIC_WORDS = [
 
 const NAMES_A = ['Aarav', 'Bhavna', 'Chirag', 'Diya', 'Eshan', 'Farah'];
 const NAMES_B = ['Gaurav', 'Hema', 'Ishaan', 'Jaya', 'Karan', 'Leela'];
+const MATERIALS_A = ['copper', 'quartz', 'cobalt', 'graphite', 'nickel', 'ceramic'];
+const MATERIALS_B = ['silicon', 'bismuth', 'bronze', 'titanium', 'granite', 'basalt'];
 
 export function buildEvaluationPaper(questionCount = 40): ExamPaper {
   const synonymAllowlist: Record<string, string[]> = {};
@@ -93,30 +95,27 @@ export function buildEvaluationPaper(questionCount = 40): ExamPaper {
     const sC = SYNONYM_POOL[(i + 7) % SYNONYM_POOL.length]![0];
     const topic1 = TOPIC_WORDS[i % TOPIC_WORDS.length]!;
     const topic2 = TOPIC_WORDS[(i + 5) % TOPIC_WORDS.length]!;
-    const n1 = 12 + (i % 17);
-    const n2 = 45 + (i % 23);
+    // Answer-affecting numbers remain 100% FIXED across every contentCase & variant to guarantee equal difficulty.
+    const fixedVal = 12 + (i % 17);
     const personA = NAMES_A[i % NAMES_A.length]!;
     const personB = NAMES_B[i % NAMES_B.length]!;
+    const matA = MATERIALS_A[i % MATERIALS_A.length]!;
+    const matB = MATERIALS_B[i % MATERIALS_B.length]!;
     const unit0 = i % 2 === 0 ? 'scalars' : 'vectors';
     const unit1 = i % 2 === 0 ? 'phasors' : 'tensors';
 
     const contentCases = [];
     for (let pBit = 0; pBit < 2; pBit++) {
-      for (let vBit = 0; vBit < 2; vBit++) {
+      for (let mBit = 0; mBit < 2; mBit++) {
         for (let uBit = 0; uBit < 2; uBit++) {
-          const nv = vBit === 0 ? n1 : n2;
           contentCases.push({
-            id: `case_${uBit}${vBit}${pBit}`,
+            id: `case_${uBit}${mBit}${pBit}`,
             substitutions: {
               person: pBit === 0 ? personA : personB,
-              val: String(nv),
+              material: mBit === 0 ? matA : matB,
               unit: uBit === 0 ? unit0 : unit1,
-              ansA: String(nv * 2),
-              ansB: String(nv * 3),
-              ansC: String(nv + 5),
-              ansD: String(nv + 9),
             },
-            correctOptionId: vBit === 0 ? 'A' : 'B',
+            correctOptionId: 'A',
           });
         }
       }
@@ -124,12 +123,12 @@ export function buildEvaluationPaper(questionCount = 40): ExamPaper {
 
     const q = {
       id: `Q${String(i + 1).padStart(2, '0')}`,
-      stem: `In ${topic1} module ${i + 1}, {{person}} uses a {{syn:${sA}}} step to {{syn:${sB}}} the ${topic2} state of a {{syn:${sC}}} with parameter {{val}} {{unit}} during lab trial ${100 + i}.`,
+      stem: `In ${topic1} module ${i + 1}, {{person}} examines a {{material}} sample and uses a {{syn:${sA}}} step to {{syn:${sB}}} the ${topic2} state of a {{syn:${sC}}} with parameter ${fixedVal} {{unit}} during lab trial ${100 + i}.`,
       options: [
-        { id: 'A', text: `Result alpha {{ansA}} units for ${topic1}` },
-        { id: 'B', text: `Result beta {{ansB}} units for ${topic2}` },
-        { id: 'C', text: `Result gamma {{ansC}} units invariant` },
-        { id: 'D', text: `Result delta {{ansD}} units baseline` },
+        { id: 'A', text: `Result alpha ${fixedVal * 2} units for ${topic1}` },
+        { id: 'B', text: `Result beta ${fixedVal * 3} units for ${topic2}` },
+        { id: 'C', text: `Result gamma ${fixedVal + 5} units invariant` },
+        { id: 'D', text: `Result delta ${fixedVal + 9} units baseline` },
       ],
       correctOptionId: 'A',
       contentCases,

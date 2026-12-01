@@ -46,8 +46,8 @@ const RPC_PORT = 8548;
 const RPC_URL = `http://127.0.0.1:${RPC_PORT}`;
 const DATABASE_URL =
   process.env.DATABASE_URL ??
-  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5432/paperguard';
-const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6379';
+  'postgresql://paperguard:paperguard_dev_password@127.0.0.1:5433/paperguard';
+const REDIS_URL = process.env.REDIS_URL ?? 'redis://127.0.0.1:6380';
 
 const HH_WALLETS = [
   '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80', // 0 board
@@ -136,12 +136,12 @@ describe('Phase 6 real-stack attack simulation matrix', () => {
           ];
           return {
             id: `Q${idx + 1}`,
-            stem: `${canary} module ${topics[idx]} item${100 + idx}: {{person}} must {{syn:compute}} and {{syn:verify}} hash {{val}}.`,
+            stem: `${canary} module ${topics[idx]} item${100 + idx}: {{person}} must {{syn:compute}} and {{syn:verify}} hash ${10 + idx} {{unit}}.`,
             options: [
-              { id: 'A', text: `Option Alpha {{ansA}} units for ${topics[idx]}` },
-              { id: 'B', text: `Option Beta {{ansB}} units for ${topics[idx]}` },
-              { id: 'C', text: `Option Gamma {{ansC}} units for ${topics[idx]}` },
-              { id: 'D', text: `Option Delta {{ansD}} units for ${topics[idx]}` },
+              { id: 'A', text: `Option Alpha ${(10 + idx) * 2} units for ${topics[idx]}` },
+              { id: 'B', text: `Option Beta ${(10 + idx) * 3} units for ${topics[idx]}` },
+              { id: 'C', text: `Option Gamma ${15 + idx} units for ${topics[idx]}` },
+              { id: 'D', text: `Option Delta ${20 + idx} units for ${topics[idx]}` },
             ],
             correctOptionId: 'A',
             contentCases: [
@@ -149,11 +149,7 @@ describe('Phase 6 real-stack attack simulation matrix', () => {
                 id: 'c0',
                 substitutions: {
                   person: idx % 2 === 0 ? 'Aarav' : 'Bhavna',
-                  val: String(10 + idx),
-                  ansA: String((10 + idx) * 2),
-                  ansB: String((10 + idx) * 3),
-                  ansC: String(15 + idx),
-                  ansD: String(20 + idx),
+                  unit: 'scalars',
                 },
                 correctOptionId: 'A',
               },
@@ -161,11 +157,7 @@ describe('Phase 6 real-stack attack simulation matrix', () => {
                 id: 'c1',
                 substitutions: {
                   person: idx % 2 === 0 ? 'Karan' : 'Leela',
-                  val: String(40 + idx),
-                  ansA: String((40 + idx) * 2),
-                  ansB: String((40 + idx) * 3),
-                  ansC: String(45 + idx),
-                  ansD: String(50 + idx),
+                  unit: 'vectors',
                 },
                 correctOptionId: 'A',
               },
@@ -470,7 +462,7 @@ describe('Phase 6 real-stack attack simulation matrix', () => {
       id: 'admin-abuse',
       attack:
         'Admin abuse (overwrite codeword root, premature tracing release, secret exfil to API, unauth CSV import)',
-      defence: 'Immutable root guard, endTime tracing gate, API forbidden-field filter, RBAC JWT',
+      defence: 'Immutable root guard, endTime tracing gate, API strict Zod allowlists, RBAC JWT',
       expected: 'Root overwrite reverts, premature tracing & secret JSON 400, CSV 401',
       observed: `Root=${adminRecommitErr}; Tracing=${prematureTracingRes.statusCode}; API=${forbiddenApiRes.statusCode}; CSV=${unauthAdminRes.statusCode}`,
       status: 'PASS',

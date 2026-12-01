@@ -6,11 +6,11 @@
 
 ## Pre-Demo Setup (30 seconds before presenting)
 
-1. Start local infrastructure (`PostgreSQL` on `:5432`, `Redis` on `:6379`) and boot the stack:
-   ```bash
-   pnpm dev:all
+1. Ensure Docker Desktop is running and boot the complete local system (`chainId 31337`):
+   ```powershell
+   pnpm start
    ```
-   *(Alternative automated run saving full online + offline receipts: `pnpm demo:all` or `node scripts/demo-all.mjs --keep-alive`.)*
+   *(All operator clicks and screen expectations are also summarized in the one-page [`docs/operator-guide.md`](./operator-guide.md).)*
 2. Open 3 clean browser windows side-by-side:
    - **Portal (`http://127.0.0.1:5173`)** — Board, Custodian, Centre, Admin, Forensics, Explorer, Public
    - **Candidate CBT (`http://127.0.0.1:4021/exam-client/`)** — served directly from Centre Node #1

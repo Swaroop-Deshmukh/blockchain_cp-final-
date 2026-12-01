@@ -2,18 +2,18 @@
 
   MerkleVerifier (JS <-> OpenZeppelin MerkleProof)
     √ verifies JS StandardMerkleTree proofs on-chain via OpenZeppelin MerkleProof for even and odd leaf counts (252ms)
-    √ verifies JS CommitmentMerkleTree proofs on-chain for (centre, section) commitments (79ms)
+    √ verifies JS CommitmentMerkleTree proofs on-chain for (centre, section) commitments (70ms)
 
   PaperGuard Randomized Invariant Suite (550 actions)
     [Invariant] Running 550 randomized actions with seed=0x50473236
-    √ maintains all safety invariants across 550 randomized actions with logged seed (2552ms)
+    √ maintains all safety invariants across 550 randomized actions with logged seed (2593ms)
 
   PaperGuard Protocol Contracts (n=5, t=3, 3 centres)
-    √ Happy path: full lifecycle Draft -> Locked -> WindowOpen -> Released -> Running -> Closed -> Audited + AuditLog (104ms)
-    √ Reverts on every invalid timing, role, threshold, duplicate, and immutable-root violation (109ms)
-    √ Slashing: slashes approved-but-not-delivered and never-approved; spares compliant custodians (96ms)
-    √ Emergency abort requires 4 of 5 threshold and unlocks stake (63ms)
-    √ CustodyRegistry validates custodian limits, key rotation, and admin setters (61ms)
+    √ Happy path: full lifecycle Draft -> Locked -> WindowOpen -> Released -> Running -> Closed -> Audited + AuditLog (88ms)
+    √ Reverts on every invalid timing, role, threshold, duplicate, and immutable-root violation (99ms)
+    √ Slashing: slashes approved-but-not-delivered and never-approved; spares compliant custodians (87ms)
+    √ Emergency abort requires 4 of 5 threshold and unlocks stake (58ms)
+    √ CustodyRegistry validates custodian limits, key rotation, and admin setters (56ms)
 
 
   8 passing (3s)

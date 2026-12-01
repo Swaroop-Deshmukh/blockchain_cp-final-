@@ -35,6 +35,7 @@ import {
 } from '@paperguard/crypto';
 import {
   injectSeatMarkIntoSection,
+  stripZeroWidth,
   type RenderedSection,
   type SeatMarkRecord,
 } from '@paperguard/watermark';
@@ -634,6 +635,7 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
   app.get('/health', async () => ({
     ok: true,
     service: `centre-node-${config.centreIndex}`,
+    version: '0.1.0',
     centreIndex: config.centreIndex,
     address: identity.evmAddress,
     x25519PublicKeyHex: identity.x25519PublicKeyHex,
@@ -709,6 +711,107 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
       centreIndex: config.centreIndex,
       sections,
       seatMarks,
+    };
+  });
+
+  // Dev-only leak simulator (chainId 31337 + authenticated centre console or passphrase)
+  app.post('/console/exams/:examId/simulate-leak', async (req, reply) => {
+    const net = await provider.getNetwork().catch(() => null);
+    if (!net || Number(net.chainId) !== 31337) {
+      return reply
+        .code(403)
+        .send({ error: 'Simulate leak is strictly restricted to chainId 31337' });
+    }
+
+    const body = (req.body ?? {}) as {
+      passphrase?: string;
+      seatId?: string;
+      stripInvisible?: boolean;
+      retype?: boolean;
+      partialCount?: number;
+    };
+
+    let authorized = isAuthorizedConsole(req.headers.authorization);
+    if (!authorized && typeof body.passphrase === 'string' && body.passphrase.length > 0) {
+      try {
+        const check = await loadOrCreateNodeKeystore({
+          keystorePath: storage.keystorePath,
+          passphrase: body.passphrase,
+          kdf: 'scrypt',
+        });
+        const mat = await check.unlockSecrets();
+        mat.evmPrivateKeyHex = '0x0';
+        mat.x25519SecretKeyHex = '0x0';
+        authorized = true;
+      } catch {
+        authorized = false;
+      }
+    }
+    if (!authorized) {
+      return reply
+        .code(401)
+        .send({ error: 'Unauthorized: centre console auth or passphrase required' });
+    }
+
+    const { examId } = req.params as { examId: string };
+    const map = inMemoryPapers.get(examId);
+    if (!map || map.size === 0) {
+      return reply.code(409).send({ error: 'Exam not assembled in centre memory yet' });
+    }
+
+    const orderedPkgs = Array.from(map.values()).sort((a, b) => a.sectionIndex - b.sectionIndex);
+    const seatMarks = orderedPkgs[0]?.seatMarks ?? [];
+    const targetSeat = body.seatId?.trim() || undefined;
+    const seatMark = targetSeat ? seatMarks.find((m) => m.seatId === targetSeat) : undefined;
+    const zwPayload = seatMark?.zeroWidthPayload ?? '';
+
+    const allQuestions = orderedPkgs.flatMap((pkg, sIdx) => {
+      const sec =
+        sIdx === 0 && zwPayload ? injectSeatMarkIntoSection(pkg.section, zwPayload) : pkg.section;
+      return sec.questions.map((q) => ({ sectionTitle: sec.title, q }));
+    });
+    const totalQuestions = allQuestions.length;
+    const keepCount =
+      typeof body.partialCount === 'number' &&
+      Number.isFinite(body.partialCount) &&
+      body.partialCount > 0
+        ? Math.min(totalQuestions, Math.floor(body.partialCount))
+        : totalQuestions;
+
+    const chosen = allQuestions.slice(0, keepCount);
+    const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+    let text = chosen
+      .map((item, idx) => {
+        const opts = item.q.options
+          .map((o, oi) => `  (${labels[oi] ?? String(oi + 1)}) ${o.text}`)
+          .join('\n');
+        return `Q${idx + 1}. ${item.q.stem}\n${opts}`;
+      })
+      .join('\n');
+
+    if (body.stripInvisible || body.retype) {
+      text = stripZeroWidth(text);
+    }
+    if (body.retype) {
+      text = text
+        .replace(/^Q(\d+)\.\s+/gm, '$1) ')
+        .replace(/^\s+\(([A-F])\)\s+/gm, '$1. ')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/\n\s*/g, '\n');
+    }
+
+    return {
+      examId,
+      centreIndex: config.centreIndex,
+      seatId: seatMark?.seatId ?? targetSeat ?? null,
+      totalQuestions,
+      includedQuestions: chosen.length,
+      optionsApplied: {
+        stripInvisible: Boolean(body.stripInvisible),
+        retype: Boolean(body.retype),
+        partialCount: keepCount < totalQuestions ? keepCount : null,
+      },
+      leakedText: text,
     };
   });
 

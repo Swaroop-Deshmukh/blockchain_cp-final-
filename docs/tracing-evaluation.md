@@ -8,19 +8,19 @@ Measured using `node packages/watermark/dist/eval.js --trials=1000` with a fresh
 
 | Scenario | Trials | Top-1 Hit Rate | Any Guilty Flagged | All Guilty Flagged | False Accusation | Avg Top Guilty Score | Avg Tardos Norm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `full_copy` | 1000 | 100.0% | 100.0% | 100.0% | 0.40% | 19.67 | 8.67 |
-| `unicode_stripped` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 13.70 | 8.70 |
-| `retyped` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 13.61 | 8.61 |
-| `re_sorted` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 8.93 | 8.71 |
-| `fully_shuffled` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 8.88 | 8.66 |
-| `partial_5` | 1000 | 99.9% | 100.0% | 100.0% | 0.10% | 6.75 | 3.68 |
-| `partial_8` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 7.40 | 4.57 |
-| `partial_12` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 8.26 | 5.52 |
-| `partial_20` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 9.53 | 6.86 |
-| `colluders_2` | 1000 | 99.9% | 72.4% | 9.1% | 0.00% | 5.50 | 5.27 |
-| `colluders_3` | 1000 | 98.9% | 16.0% | 0.0% | 0.00% | 4.30 | 4.06 |
-| `rewrite_30pct` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 12.91 | 7.94 |
-| `synonym_normalised` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 7.30 | 7.08 |
+| `full_copy` | 1000 | 100.0% | 100.0% | 100.0% | 1.50% | 19.65 | 8.65 |
+| `unicode_stripped` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 13.71 | 8.71 |
+| `retyped` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 13.63 | 8.63 |
+| `re_sorted` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 8.95 | 8.73 |
+| `fully_shuffled` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 8.90 | 8.69 |
+| `partial_5` | 1000 | 99.7% | 100.0% | 100.0% | 0.20% | 6.70 | 3.67 |
+| `partial_8` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 7.45 | 4.59 |
+| `partial_12` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 8.28 | 5.52 |
+| `partial_20` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 9.55 | 6.88 |
+| `colluders_2` | 1000 | 100.0% | 67.7% | 8.6% | 0.00% | 5.42 | 5.19 |
+| `colluders_3` | 1000 | 98.1% | 16.2% | 0.0% | 0.00% | 4.28 | 4.04 |
+| `rewrite_30pct` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 12.73 | 7.75 |
+| `synonym_normalised` | 1000 | 100.0% | 100.0% | 100.0% | 0.00% | 7.32 | 7.10 |
 
 ## Analysis & Where Tracing Degrades
 - **Content-Level Mark Hardening**: When testing `synonym_normalised` (zero-width stripped, questions/options shuffled, and 100% of allowlisted synonyms normalized to canonical `word0`), single-bit-per-question content marks initially yielded only `35.5%` top-1 accuracy and `0.2%` flagged rate because the normalized synonym slots injected 120 all-zero Tardos votes. Upgrading `packages/watermark/src/variant.ts` & `tracer.ts` to support multi-bit orthogonal content cases (8 cases = 3 content bits/question = 120 content bits) plus mono-normalization channel detection lifted `synonym_normalised` to **100.0% Top-1 hit rate, 100.0% flagged rate, and 0.00% false accusations**.
