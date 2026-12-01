@@ -511,7 +511,9 @@ function PrintStationInner() {
             onClick={() => setOfflineMode((v) => !v)}
           >
             <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{offlineMode ? 'Reconnect Network' : 'Switch to Offline Mode'}</span>
+            <span title="Toggles simulated air-gap mode in the Print Station UI (does not alter OS network interfaces)">
+              {offlineMode ? 'Air-Gap Lock Active (Reconnect)' : 'Simulate Air-Gap (Offline Print)'}
+            </span>
           </Button>
         </div>
       </header>

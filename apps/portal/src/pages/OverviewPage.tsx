@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRight, Radio, Server, ShieldCheck } from 'lucide-react';
 import { PROTOCOL_CONSTANTS, ROLE_LABELS, type Role } from '@paperguard/shared';
+import { NextStepGuidePanel } from '../components/NextStepGuidePanel';
 import {
   Badge,
   Button,
@@ -128,6 +129,11 @@ export function OverviewPage({
 
   return (
     <div className="space-y-6">
+      <NextStepGuidePanel
+        exam={activeExam}
+        chainTimestampSec={chainStatus.blockTimestampSec}
+        healthyCentresCount={healthyCentresCount}
+      />
       {/* Chain / API Real Error Banners */}
       {!chainStatus.connected && (
         <div
