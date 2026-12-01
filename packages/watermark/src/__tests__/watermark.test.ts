@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { randomBytes } from '@paperguard/crypto';
-import { buildEvaluationPaper } from '../eval.js';
+import { buildEvaluationPaper, evaluateScenario } from '../eval.js';
 import {
   encryptTracingReference,
   generateExamVariants,
@@ -149,5 +149,12 @@ describe('packages/watermark', () => {
       }),
       { numRuns: 25 },
     );
+  });
+
+  it('traces synonym_normalised + order-shuffled leaks reliably via multi-bit content-level marks', () => {
+    const stat = evaluateScenario('synonym_normalised', 30, 50);
+    expect(stat.top1HitRate).toBeGreaterThanOrEqual(0.9);
+    expect(stat.anyGuiltyFlaggedRate).toBeGreaterThanOrEqual(0.8);
+    expect(stat.falseAccusationRate).toBeLessThanOrEqual(0.05);
   });
 });

@@ -16,6 +16,7 @@
     "@paperguard/contracts-sdk": "workspace:*",
     "@paperguard/crypto": "workspace:*",
     "@paperguard/custodian-node": "workspace:*",
+    "@paperguard/forensics": "workspace:*",
     "@paperguard/indexer": "workspace:*",
     "@paperguard/relay": "workspace:*",
     "@paperguard/shared": "workspace:*",

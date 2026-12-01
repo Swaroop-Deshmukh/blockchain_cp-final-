@@ -18,7 +18,8 @@ export type EvalScenarioName =
   | 'partial_20'
   | 'colluders_2'
   | 'colluders_3'
-  | 'rewrite_30pct';
+  | 'rewrite_30pct'
+  | 'synonym_normalised';
 
 export interface ScenarioStats {
   scenario: EvalScenarioName;
@@ -96,10 +97,34 @@ export function buildEvaluationPaper(questionCount = 40): ExamPaper {
     const n2 = 45 + (i % 23);
     const personA = NAMES_A[i % NAMES_A.length]!;
     const personB = NAMES_B[i % NAMES_B.length]!;
+    const unit0 = i % 2 === 0 ? 'scalars' : 'vectors';
+    const unit1 = i % 2 === 0 ? 'phasors' : 'tensors';
+
+    const contentCases = [];
+    for (let pBit = 0; pBit < 2; pBit++) {
+      for (let vBit = 0; vBit < 2; vBit++) {
+        for (let uBit = 0; uBit < 2; uBit++) {
+          const nv = vBit === 0 ? n1 : n2;
+          contentCases.push({
+            id: `case_${uBit}${vBit}${pBit}`,
+            substitutions: {
+              person: pBit === 0 ? personA : personB,
+              val: String(nv),
+              unit: uBit === 0 ? unit0 : unit1,
+              ansA: String(nv * 2),
+              ansB: String(nv * 3),
+              ansC: String(nv + 5),
+              ansD: String(nv + 9),
+            },
+            correctOptionId: vBit === 0 ? 'A' : 'B',
+          });
+        }
+      }
+    }
 
     const q = {
       id: `Q${String(i + 1).padStart(2, '0')}`,
-      stem: `In ${topic1} module ${i + 1}, {{person}} uses a {{syn:${sA}}} step to {{syn:${sB}}} the ${topic2} state of a {{syn:${sC}}} with parameter {{val}} during lab trial ${100 + i}.`,
+      stem: `In ${topic1} module ${i + 1}, {{person}} uses a {{syn:${sA}}} step to {{syn:${sB}}} the ${topic2} state of a {{syn:${sC}}} with parameter {{val}} {{unit}} during lab trial ${100 + i}.`,
       options: [
         { id: 'A', text: `Result alpha {{ansA}} units for ${topic1}` },
         { id: 'B', text: `Result beta {{ansB}} units for ${topic2}` },
@@ -107,32 +132,7 @@ export function buildEvaluationPaper(questionCount = 40): ExamPaper {
         { id: 'D', text: `Result delta {{ansD}} units baseline` },
       ],
       correctOptionId: 'A',
-      contentCases: [
-        {
-          id: 'case0',
-          substitutions: {
-            person: personA,
-            val: String(n1),
-            ansA: String(n1 * 2),
-            ansB: String(n1 * 3),
-            ansC: String(n1 + 5),
-            ansD: String(n1 + 9),
-          },
-          correctOptionId: 'A',
-        },
-        {
-          id: 'case1',
-          substitutions: {
-            person: personB,
-            val: String(n2),
-            ansA: String(n2 * 2),
-            ansB: String(n2 * 3),
-            ansC: String(n2 + 5),
-            ansD: String(n2 + 9),
-          },
-          correctOptionId: 'B',
-        },
-      ],
+      contentCases,
       marks: 1,
     };
 
@@ -291,6 +291,34 @@ function applyScenarioAttack(
       });
       return renderBlocksFromQuestions(rewritten);
     }
+
+    case 'synonym_normalised': {
+      // Attacker strips zero-width chars, shuffles question & option order, AND normalizes EVERY synonym word1 -> canonical word0.
+      // Only the content-level mark layer (names & numeric parameter substitutions from contentCases) remains!
+      const synMap = new Map<string, string>();
+      for (const [, w0, w1] of SYNONYM_POOL) {
+        synMap.set(w1.toLowerCase(), w0);
+      }
+      const normalizeSynonyms = (txt: string): string =>
+        stripZeroWidth(txt)
+          .split(/(\b[a-zA-Z]+\b)/)
+          .map((tok) => synMap.get(tok.toLowerCase()) ?? tok)
+          .join('');
+
+      const pool = allQs.map((q) => {
+        const opts = q.options.map((o) => ({ text: normalizeSynonyms(o.text) }));
+        for (let i = opts.length - 1; i > 0; i--) {
+          const j = rng.nextInt(i + 1);
+          [opts[i], opts[j]] = [opts[j]!, opts[i]!];
+        }
+        return { stem: normalizeSynonyms(q.stem), options: opts };
+      });
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = rng.nextInt(i + 1);
+        [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+      }
+      return renderBlocksFromQuestions(pool);
+    }
   }
 }
 
@@ -307,6 +335,7 @@ export const ALL_SCENARIOS: EvalScenarioName[] = [
   'colluders_2',
   'colluders_3',
   'rewrite_30pct',
+  'synonym_normalised',
 ];
 
 export function evaluateScenario(

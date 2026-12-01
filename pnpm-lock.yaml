@@ -871,6 +871,9 @@ importers:
       '@paperguard/custodian-node':
         specifier: workspace:*
         version: link:../services/custodian-node
+      '@paperguard/forensics':
+        specifier: workspace:*
+        version: link:../services/forensics
       '@paperguard/indexer':
         specifier: workspace:*
         version: link:../services/indexer

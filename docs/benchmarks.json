@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-01T08:15:38.498Z",
+  "cryptoBenchmarks": {
+    "paperSizeBytes": 5463971,
+    "paperSizeMb": 5.21,
+    "sha256_5mb": {
+      "iterations": 20,
+      "meanMs": 21.592,
+      "p50Ms": 21.382,
+      "p95Ms": 25.246,
+      "minMs": 21.027,
+      "maxMs": 25.246
+    },
+    "aes256GcmEncrypt_5mb": {
+      "iterations": 15,
+      "meanMs": 89.887,
+      "p50Ms": 87.807,
+      "p95Ms": 99.173,
+      "minMs": 84.843,
+      "maxMs": 99.173
+    },
+    "aes256GcmDecrypt_5mb": {
+      "iterations": 15,
+      "meanMs": 86.555,
+      "p50Ms": 85.185,
+      "p95Ms": 92.827,
+      "minMs": 83.637,
+      "maxMs": 92.827
+    },
+    "feldmanSplit_n5_t3": {
+      "iterations": 25,
+      "meanMs": 4.356,
+      "p50Ms": 4.176,
+      "p95Ms": 5.115,
+      "minMs": 3.894,
+      "maxMs": 5.15
+    },
+    "feldmanVerifyShare": {
+      "iterations": 25,
+      "meanMs": 29.676,
+      "p50Ms": 29.569,
+      "p95Ms": 31.233,
+      "minMs": 28.534,
+      "maxMs": 31.626
+    },
+    "feldmanCombine_t3": {
+      "iterations": 25,
+      "meanMs": 0.036,
+      "p50Ms": 0.016,
+      "p95Ms": 0.087,
+      "minMs": 0.016,
+      "maxMs": 0.35
+    },
+    "eciesEncrypt": {
+      "iterations": 50,
+      "meanMs": 3.261,
+      "p50Ms": 3.217,
+      "p95Ms": 3.784,
+      "minMs": 2.96,
+      "maxMs": 4.074
+    },
+    "eciesDecrypt": {
+      "iterations": 50,
+      "meanMs": 3.164,
+      "p50Ms": 3.156,
+      "p95Ms": 3.46,
+      "minMs": 2.945,
+      "maxMs": 3.902
+    },
+    "merkleTree36": {
+      "iterations": 40,
+      "meanMs": 0.347,
+      "p50Ms": 0.311,
+      "p95Ms": 0.543,
+      "minMs": 0.295,
+      "maxMs": 1.199
+    }
+  },
+  "apiBenchmarks": {
+    "GET /health": {
+      "iterations": 50,
+      "meanMs": 1.748,
+      "p50Ms": 1.504,
+      "p95Ms": 3.072,
+      "minMs": 1.09,
+      "maxMs": 5.479
+    },
+    "GET /exams": {
+      "iterations": 50,
+      "meanMs": 1.246,
+      "p50Ms": 1.208,
+      "p95Ms": 1.562,
+      "minMs": 0.985,
+      "maxMs": 1.734
+    },
+    "GET /centres": {
+      "iterations": 50,
+      "meanMs": 1.226,
+      "p50Ms": 1.072,
+      "p95Ms": 1.536,
+      "minMs": 0.891,
+      "maxMs": 6.254
+    },
+    "GET /events": {
+      "iterations": 50,
+      "meanMs": 1.793,
+      "p50Ms": 1.689,
+      "p95Ms": 2.339,
+      "minMs": 1.293,
+      "maxMs": 4.06
+    },
+    "GET /public/status": {
+      "iterations": 50,
+      "meanMs": 1.129,
+      "p50Ms": 1.087,
+      "p95Ms": 1.525,
+      "minMs": 0.913,
+      "maxMs": 1.579
+    },
+    "POST /auth/siwe/nonce": {
+      "iterations": 50,
+      "meanMs": 1.209,
+      "p50Ms": 1.135,
+      "p95Ms": 1.859,
+      "minMs": 0.909,
+      "maxMs": 1.914
+    }
+  },
+  "gasMethods": [
+    {
+      "method": "registerCustodian",
+      "avgGas": 135168
+    },
+    {
+      "method": "registerCentre",
+      "avgGas": 118278
+    },
+    {
+      "method": "createExam",
+      "avgGas": 106188
+    },
+    {
+      "method": "commitCodewordRoot",
+      "avgGas": 53635
+    },
+    {
+      "method": "lockExam",
+      "avgGas": 61278
+    },
+    {
+      "method": "openReleaseWindow",
+      "avgGas": 30685
+    },
+    {
+      "method": "approveRelease",
+      "avgGas": 90522
+    },
+    {
+      "method": "recordDelivery",
+      "avgGas": 92896
+    },
+    {
+      "method": "slashNonDelivery",
+      "avgGas": 119120
+    },
+    {
+      "method": "voteEmergencyAbort",
+      "avgGas": 91992
+    },
+    {
+      "method": "anchorBatch",
+      "avgGas": 55384
+    }
+  ],
+  "tracingEvalCount": 13
+}

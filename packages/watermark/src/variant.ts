@@ -61,6 +61,11 @@ export interface QuestionSlotMap {
     case0Tokens: string[];
     case1Tokens: string[];
   };
+  contentBitPositions?: Array<{
+    bitIndex: number;
+    case0Tokens: string[];
+    case1Tokens: string[];
+  }>;
   optionTextsById: Record<string, string[]>;
 }
 
@@ -318,17 +323,40 @@ export function generateExamVariants(
       }
 
       let contentBitPosition: QuestionSlotMap['contentBitPosition'];
+      const contentBitPositions: NonNullable<QuestionSlotMap['contentBitPositions']> = [];
       if (q.contentCases && q.contentCases.length >= 2) {
-        const c0 = q.contentCases[0]!;
-        const c1 = q.contentCases[1]!;
-        const c0Vals = Object.values(c0.substitutions).map((v) => v.toLowerCase());
-        const c1Vals = Object.values(c1.substitutions).map((v) => v.toLowerCase());
-        contentBitPosition = {
-          bitIndex: globalBitCursor % codebook.codeLength,
-          case0Tokens: c0Vals.filter((v) => !c1Vals.includes(v)),
-          case1Tokens: c1Vals.filter((v) => !c0Vals.includes(v)),
-        };
-        globalBitCursor++;
+        const bitsPerQuestion = q.contentCases.length >= 8 ? 3 : q.contentCases.length >= 4 ? 2 : 1;
+        const powCases = q.contentCases.slice(0, 1 << bitsPerQuestion);
+
+        for (let bitPos = 0; bitPos < bitsPerQuestion; bitPos++) {
+          const group0 = powCases.filter((_, idx) => ((idx >> bitPos) & 1) === 0);
+          const group1 = powCases.filter((_, idx) => ((idx >> bitPos) & 1) === 1);
+          const valSets0 = group0.map(
+            (c) => new Set(Object.values(c.substitutions).map((v) => v.toLowerCase())),
+          );
+          const valSets1 = group1.map(
+            (c) => new Set(Object.values(c.substitutions).map((v) => v.toLowerCase())),
+          );
+          const union0 = new Set(valSets0.flatMap((s) => [...s]));
+          const union1 = new Set(valSets1.flatMap((s) => [...s]));
+
+          const case0Tokens = [...union0].filter(
+            (tok) => valSets0.every((s) => s.has(tok)) && !union1.has(tok),
+          );
+          const case1Tokens = [...union1].filter(
+            (tok) => valSets1.every((s) => s.has(tok)) && !union0.has(tok),
+          );
+
+          if (case0Tokens.length > 0 && case1Tokens.length > 0) {
+            contentBitPositions.push({
+              bitIndex: globalBitCursor % codebook.codeLength,
+              case0Tokens,
+              case1Tokens,
+            });
+            globalBitCursor++;
+          }
+        }
+        contentBitPosition = contentBitPositions[0];
       }
 
       const optionTextsById: Record<string, string[]> = {};
@@ -350,6 +378,7 @@ export function generateExamVariants(
         canonicalTokens: tokenizeCanonical(q.stem),
         synonymBitPositions,
         contentBitPosition,
+        contentBitPositions,
         optionTextsById,
       };
       slotMaps.push(slotMap);
@@ -424,15 +453,25 @@ export function generateExamVariants(
         const q = shuffledQuestions[qIdx]!;
         const slotMap = questionSlotById.get(q.id)!;
 
-        // Layer: Content-level number/name changes
+        // Layer: Content-level number/name/unit changes (1..3 independent bits per question)
         let chosenCase = q.contentCases?.[0];
-        if (q.contentCases && q.contentCases.length >= 2 && slotMap.contentBitPosition) {
-          const bit = (cw[slotMap.contentBitPosition.bitIndex] ?? 0) as 0 | 1;
-          chosenCase = q.contentCases[bit] ?? q.contentCases[0]!;
+        const contentSlots =
+          slotMap.contentBitPositions && slotMap.contentBitPositions.length > 0
+            ? slotMap.contentBitPositions
+            : slotMap.contentBitPosition
+              ? [slotMap.contentBitPosition]
+              : [];
+        if (q.contentCases && q.contentCases.length >= 2 && contentSlots.length > 0) {
+          let caseIdx = 0;
+          for (let bp = 0; bp < contentSlots.length; bp++) {
+            const bit = (cw[contentSlots[bp]!.bitIndex] ?? 0) as 0 | 1;
+            if (bit === 1) caseIdx |= 1 << bp;
+          }
+          chosenCase = q.contentCases[caseIdx] ?? q.contentCases[0]!;
           contentBits.push({
             questionId: q.id,
             caseId: chosenCase.id,
-            bit,
+            bit: (caseIdx & 1) as 0 | 1,
           });
         }
 

@@ -255,6 +255,11 @@ export function traceLeak(leakedText: string, reference: TracingReference): Trac
     bitVotes.set(bitIndex, entry);
   };
 
+  // First pass: collect synonym votes separately so we detect adversarial mono-normalization
+  // (e.g. an attacker replacing every synonym with canonical word0 would inject all-0 noise).
+  const synonymBitEvents: Array<{ bitIndex: number; bit: 0 | 1 }> = [];
+  let syn0Total = 0;
+  let syn1Total = 0;
   const recoveredOptionOrders = new Map<string, string[]>();
 
   for (const { leaked, slotMap } of matchedQuestions) {
@@ -270,16 +275,21 @@ export function traceLeak(leakedText: string, reference: TracingReference): Trac
       const has0 = extractWordMatch(blockLower, blockWords, sp.word0);
       const has1 = extractWordMatch(blockLower, blockWords, sp.word1);
       if (has0 && !has1) {
-        recordBit(sp.bitIndex, 0);
-        synonymHits++;
+        synonymBitEvents.push({ bitIndex: sp.bitIndex, bit: 0 });
+        syn0Total++;
       } else if (has1 && !has0) {
-        recordBit(sp.bitIndex, 1);
-        synonymHits++;
+        synonymBitEvents.push({ bitIndex: sp.bitIndex, bit: 1 });
+        syn1Total++;
       }
     }
 
-    if (slotMap.contentBitPosition) {
-      const cb = slotMap.contentBitPosition;
+    const contentSlots =
+      slotMap.contentBitPositions && slotMap.contentBitPositions.length > 0
+        ? slotMap.contentBitPositions
+        : slotMap.contentBitPosition
+          ? [slotMap.contentBitPosition]
+          : [];
+    for (const cb of contentSlots) {
       const c0Match = cb.case0Tokens.some((tok) => extractWordMatch(blockLower, blockWords, tok));
       const c1Match = cb.case1Tokens.some((tok) => extractWordMatch(blockLower, blockWords, tok));
       if (c0Match && !c1Match) {
@@ -294,6 +304,15 @@ export function traceLeak(leakedText: string, reference: TracingReference): Trac
     const optOrder = recoverOptionOrderIds(leaked.options, slotMap);
     if (optOrder) {
       recoveredOptionOrders.set(slotMap.questionId, optOrder);
+    }
+  }
+
+  const synonymChannelNormalized =
+    syn0Total + syn1Total >= 8 && (syn0Total === 0 || syn1Total === 0);
+  if (!synonymChannelNormalized) {
+    for (const ev of synonymBitEvents) {
+      recordBit(ev.bitIndex, ev.bit);
+      synonymHits++;
     }
   }
 

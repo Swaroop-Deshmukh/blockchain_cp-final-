@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev:all": "node scripts/dev-all.mjs",
+    "demo:all": "node scripts/demo-all.mjs",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",

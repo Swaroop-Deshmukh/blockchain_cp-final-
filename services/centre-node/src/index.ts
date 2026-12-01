@@ -358,6 +358,16 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
               if (slot) slotFailureReason.set(slot.custodianIndex, 'Centre/section index mismatch');
               continue;
             }
+            if (!slot || parsed.share.index !== slot.custodianIndex) {
+              totalRejectedShares++;
+              if (slot) {
+                slotFailureReason.set(
+                  slot.custodianIndex,
+                  'Sender public key does not match share custodian index',
+                );
+              }
+              continue;
+            }
 
             const share: FeldmanBytesShare = {
               index: parsed.share.index,
@@ -365,16 +375,23 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
               limbValues: parsed.share.limbValues.map((h) => BigInt(`0x${h}`)),
             };
 
-            const validFeldman = feldmanVerifyBytesShare(share, parsed.commitmentsByLimb, 5);
-            const validMerkle = CommitmentMerkleTree.verifyEntry(
-              exam.commitmentMerkleRoot,
-              {
-                centreIndex: config.centreIndex,
-                sectionIndex,
-                commitments: parsed.flatCommitments,
-              },
-              parsed.commitmentProof,
-            );
+            let validFeldman = false;
+            let validMerkle = false;
+            try {
+              validFeldman = feldmanVerifyBytesShare(share, parsed.commitmentsByLimb, 5);
+              validMerkle = CommitmentMerkleTree.verifyEntry(
+                exam.commitmentMerkleRoot,
+                {
+                  centreIndex: config.centreIndex,
+                  sectionIndex,
+                  commitments: parsed.flatCommitments,
+                },
+                parsed.commitmentProof,
+              );
+            } catch {
+              validFeldman = false;
+              validMerkle = false;
+            }
 
             if (!validFeldman || !validMerkle) {
               zeroiseShare(share);
@@ -396,6 +413,7 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
 
             if (seenIndices.has(share.index)) {
               zeroiseShare(share);
+              totalRejectedShares++;
               continue;
             }
             seenIndices.add(share.index);
