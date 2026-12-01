@@ -1,0 +1,12 @@
+node_modules
+dist
+.turbo
+coverage
+artifacts
+cache
+typechain-types
+playwright-report
+test-results
+.env
+.env.local
+*.tsbuildinfo

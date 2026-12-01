@@ -1,0 +1,9 @@
+dist
+coverage
+artifacts
+cache
+typechain-types
+playwright-report
+test-results
+pnpm-lock.yaml
+docs

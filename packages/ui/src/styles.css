@@ -1,0 +1,113 @@
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --pg-bg: #0b0d0f;
+  --pg-surface: #12161a;
+  --pg-surface-elevated: #171c22;
+  --pg-border: #1e252b;
+  --pg-border-strong: #2b353e;
+  --pg-text: #e8ecef;
+  --pg-muted: #8a949d;
+  --pg-emerald: #3ddc97;
+  --pg-emerald-fg: #07140e;
+  --pg-emerald-text: #3ddc97;
+  --pg-emerald-bg: rgba(61, 220, 151, 0.12);
+  --pg-emerald-border: rgba(61, 220, 151, 0.3);
+  --pg-amber: #f5b544;
+  --pg-amber-text: #f5b544;
+  --pg-amber-bg: rgba(245, 181, 68, 0.12);
+  --pg-amber-border: rgba(245, 181, 68, 0.32);
+  --pg-red: #ff5c5c;
+  --pg-red-text: #ff7a7a;
+  --pg-red-bg: rgba(255, 92, 92, 0.12);
+  --pg-red-border: rgba(255, 92, 92, 0.32);
+  --pg-violet: #9a8cff;
+  --pg-violet-text: #b2a7ff;
+  --pg-violet-bg: rgba(154, 140, 255, 0.12);
+  --pg-violet-border: rgba(154, 140, 255, 0.3);
+  --pg-grid-line: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --pg-bg: #faf8f4;
+  --pg-surface: #ffffff;
+  --pg-surface-elevated: #f3efe6;
+  --pg-border: #e2dbd0;
+  --pg-border-strong: #cfc5b5;
+  --pg-text: #11161b;
+  --pg-muted: #4a545e;
+  --pg-emerald: #0b7a4b;
+  --pg-emerald-fg: #ffffff;
+  --pg-emerald-text: #0a6840;
+  --pg-emerald-bg: rgba(16, 138, 86, 0.1);
+  --pg-emerald-border: rgba(16, 138, 86, 0.32);
+  --pg-amber: #c27803;
+  --pg-amber-text: #8c5500;
+  --pg-amber-bg: rgba(194, 120, 3, 0.1);
+  --pg-amber-border: rgba(194, 120, 3, 0.32);
+  --pg-red: #cc2929;
+  --pg-red-text: #a61e1e;
+  --pg-red-bg: rgba(204, 41, 41, 0.1);
+  --pg-red-border: rgba(204, 41, 41, 0.32);
+  --pg-violet: #5e4cd8;
+  --pg-violet-text: #4938bc;
+  --pg-violet-bg: rgba(94, 76, 216, 0.1);
+  --pg-violet-border: rgba(94, 76, 216, 0.3);
+  --pg-grid-line: rgba(17, 22, 27, 0.04);
+}
+
+.pg-theme-root {
+  background-color: var(--pg-bg);
+  color: var(--pg-text);
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pg-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.pg-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--pg-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pg-grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.pg-surface {
+  background-color: var(--pg-surface);
+  border: 1px solid var(--pg-border);
+}
+
+@keyframes pg-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.pg-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--pg-surface-elevated) 25%,
+    var(--pg-border) 50%,
+    var(--pg-surface-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: pg-shimmer 1.6s infinite linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-skeleton {
+    animation: none;
+  }
+}

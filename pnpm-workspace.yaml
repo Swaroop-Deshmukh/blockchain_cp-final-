@@ -1,0 +1,10 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'services/*'
+  - 'contracts'
+
+allowBuilds:
+  esbuild: true
+  keccak: true
+  secp256k1: true
