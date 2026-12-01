@@ -119,8 +119,8 @@ export async function bootstrapLocalEnvironment(options) {
     ).wait();
   }
 
-  // Push Prisma schema & run non-secret seed script
-  execSync('pnpm --filter @paperguard/api exec prisma db push --skip-generate', {
+  // Reset Postgres schema on fresh chainId 31337 deploy so IndexerCursor & stale exams match fresh chain
+  execSync('pnpm --filter @paperguard/api exec prisma db push --force-reset --skip-generate', {
     cwd: options.rootDir,
     env: { ...process.env, DATABASE_URL: options.databaseUrl },
     stdio: 'inherit',

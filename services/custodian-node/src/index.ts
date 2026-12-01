@@ -1,8 +1,14 @@
 import { JsonRpcProvider, NonceManager, Wallet } from 'ethers';
-import Fastify, { type FastifyInstance } from 'fastify';
-import { connectProtocol, type ProtocolAddresses } from '@paperguard/contracts-sdk';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import cors from '@fastify/cors';
+import {
+  connectProtocol,
+  decodeContractError,
+  type ProtocolAddresses,
+} from '@paperguard/contracts-sdk';
 import {
   CommitmentMerkleTree,
+  bytesToHex,
   bytesToUtf8,
   deserializeEciesFromRelay,
   eciesDecrypt,
@@ -11,6 +17,7 @@ import {
   hexToBytes,
   keccak256,
   loadOrCreateNodeKeystore,
+  randomBytes,
   serializeEciesForRelay,
   to0xHex,
   utf8ToBytes,
@@ -116,9 +123,31 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
 
       let txHash: string | undefined;
       if (!already) {
-        const tx = await protocol.examRelease.getFunction('approveRelease')(examIdBig);
-        txHash = tx.hash;
-        await tx.wait();
+        try {
+          const tx = await protocol.examRelease.getFunction('approveRelease')(examIdBig);
+          txHash = tx.hash;
+          await tx.wait();
+          storage.recordTx({
+            id: `tx-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+            examId,
+            action: 'approve_release',
+            status: 'confirmed',
+            txHash,
+            detail: 'Approved release on ExamRelease',
+            timestamp: new Date().toISOString(),
+          });
+        } catch (err) {
+          const msg = decodeContractError(err);
+          storage.recordTx({
+            id: `tx-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+            examId,
+            action: 'approve_release',
+            status: 'reverted',
+            detail: msg,
+            timestamp: new Date().toISOString(),
+          });
+          throw new Error(msg);
+        }
       }
       const exam = (await protocol.examRegistry.getFunction('getExam')(examIdBig)) as {
         state: bigint;
@@ -259,9 +288,56 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
           txHash: tx.hash,
           recordedAt: new Date().toISOString(),
         });
+        storage.recordTx({
+          id: `tx-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          examId,
+          action: 'record_delivery',
+          status: 'confirmed',
+          txHash: tx.hash,
+          detail: `Recorded delivery hash for Centre ${centreIndex + 1}`,
+          timestamp: new Date().toISOString(),
+        });
       }
 
       return { deliveredCentres: deliveriesByCentre.size, txHashes };
+    });
+  };
+
+  const voteEmergencyAbort = async (examId: string) => {
+    return withSecrets(async (signer) => {
+      const protocol = connectProtocol(signer, config.addresses);
+      const examIdBig = BigInt(examId);
+      try {
+        const tx = await protocol.examRelease.getFunction('voteEmergencyAbort')(examIdBig);
+        await tx.wait();
+        const exam = (await protocol.examRegistry.getFunction('getExam')(examIdBig)) as {
+          state: bigint;
+        };
+        const abortVoteCount = Number(
+          await protocol.examRelease.getFunction('abortVoteCount')(examIdBig),
+        );
+        storage.recordTx({
+          id: `tx-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          examId,
+          action: 'emergency_abort',
+          status: 'confirmed',
+          txHash: tx.hash,
+          detail: `Cast emergency abort vote (${abortVoteCount}/4)`,
+          timestamp: new Date().toISOString(),
+        });
+        return { voted: true, txHash: tx.hash, abortVoteCount, state: Number(exam.state) };
+      } catch (err) {
+        const msg = decodeContractError(err);
+        storage.recordTx({
+          id: `tx-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          examId,
+          action: 'emergency_abort',
+          status: 'reverted',
+          detail: msg,
+          timestamp: new Date().toISOString(),
+        });
+        throw new Error(msg);
+      }
     });
   };
 
@@ -285,40 +361,216 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
   };
 
   const app = Fastify({ logger: false });
+  await app.register(cors, { origin: true });
+
+  const consoleTokens = new Map<string, { issuedAt: number }>();
+
+  const requireConsoleSession = async (req: FastifyRequest, reply: FastifyReply) => {
+    const auth = req.headers.authorization;
+    const token = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    if (!token || !consoleTokens.has(token)) {
+      return reply
+        .code(401)
+        .send({ error: 'Keystore locked: unlock with custodian passphrase first' });
+    }
+  };
 
   app.get('/health', async () => ({
     ok: true,
     service: `custodian-node-${config.custodianNumber}`,
+    custodianNumber: config.custodianNumber,
     address: identity.evmAddress,
     x25519PublicKeyHex: identity.x25519PublicKeyHex,
   }));
 
-  app.post('/exams/:examId/approve', async (req, reply) => {
+  app.post('/console/unlock', async (req, reply) => {
+    const body = (req.body ?? {}) as { passphrase?: string; siweMessage?: string };
+    if (!body.passphrase || typeof body.passphrase !== 'string') {
+      return reply.code(400).send({ error: 'Passphrase is required' });
+    }
+    try {
+      const verifiedId = await loadOrCreateNodeKeystore({
+        keystorePath: storage.keystorePath,
+        passphrase: body.passphrase,
+        kdf: 'scrypt',
+      });
+      let siweSignature: string | undefined;
+      const material = await verifiedId.unlockSecrets();
+      try {
+        if (body.siweMessage) {
+          siweSignature = await new Wallet(material.evmPrivateKeyHex).signMessage(body.siweMessage);
+        }
+      } finally {
+        material.evmPrivateKeyHex = '0x0';
+        material.x25519SecretKeyHex = '0x0';
+      }
+      const token = bytesToHex(randomBytes(24));
+      consoleTokens.set(token, { issuedAt: Date.now() });
+      return {
+        ok: true,
+        token,
+        custodianNumber: config.custodianNumber,
+        address: identity.evmAddress,
+        siweSignature,
+      };
+    } catch {
+      return reply.code(401).send({ error: 'Invalid keystore passphrase' });
+    }
+  });
+
+  app.post('/console/lock', async (req) => {
+    const auth = req.headers.authorization;
+    const token = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    if (token) consoleTokens.delete(token);
+    else consoleTokens.clear();
+    return { ok: true };
+  });
+
+  app.get('/status', async (req, reply) => {
+    const { examId } = req.query as { examId?: string };
+    try {
+      const protocol = connectProtocol(provider, config.addresses);
+      const info = (await protocol.custodyRegistry.getFunction('custodians')(
+        identity.evmAddress,
+      )) as {
+        x25519PublicKey: string;
+        stake: bigint;
+        totalSlashed: bigint;
+        registered: boolean;
+        active: boolean;
+      };
+      const eligible = (await protocol.custodyRegistry.getFunction('isEligibleCustodian')(
+        identity.evmAddress,
+      )) as boolean;
+
+      let examStatus: null | {
+        examId: string;
+        state: number;
+        releaseWindowStart: number;
+        releaseWindowEnd: number;
+        hasApproved: boolean;
+        hasVotedAbort: boolean;
+        approvalCount: number;
+        abortVoteCount: number;
+        slashedForExam: boolean;
+        deliveries: Array<{ centreIndex: number; deliveryHash: string; delivered: boolean }>;
+      } = null;
+
+      if (examId && /^\d+$/.test(examId)) {
+        const examIdBig = BigInt(examId);
+        const exam = (await protocol.examRegistry.getFunction('getExam')(examIdBig)) as {
+          state: bigint;
+          centreCount: bigint;
+          releaseWindowStart: bigint;
+          releaseWindowEnd: bigint;
+        };
+        if (Number(exam.centreCount) > 0) {
+          const [hasApproved, hasVotedAbort, approvalCount, abortVoteCount, slashedForExam] =
+            await Promise.all([
+              protocol.examRelease.getFunction('hasApproved')(examIdBig, identity.evmAddress),
+              protocol.examRelease.getFunction('hasVotedAbort')(examIdBig, identity.evmAddress),
+              protocol.examRelease.getFunction('approvalCount')(examIdBig),
+              protocol.examRelease.getFunction('abortVoteCount')(examIdBig),
+              protocol.examRelease.getFunction('slashedForExam')(examIdBig, identity.evmAddress),
+            ]);
+          const deliveries: Array<{
+            centreIndex: number;
+            deliveryHash: string;
+            delivered: boolean;
+          }> = [];
+          const zeroHash = '0x' + '00'.repeat(32);
+          for (let c = 0; c < Number(exam.centreCount); c++) {
+            const dh = (await protocol.examRelease.getFunction('deliveryHashes')(
+              examIdBig,
+              identity.evmAddress,
+              c,
+            )) as string;
+            deliveries.push({
+              centreIndex: c,
+              deliveryHash: dh,
+              delivered: dh.toLowerCase() !== zeroHash,
+            });
+          }
+          examStatus = {
+            examId,
+            state: Number(exam.state),
+            releaseWindowStart: Number(exam.releaseWindowStart),
+            releaseWindowEnd: Number(exam.releaseWindowEnd),
+            hasApproved: Boolean(hasApproved),
+            hasVotedAbort: Boolean(hasVotedAbort),
+            approvalCount: Number(approvalCount),
+            abortVoteCount: Number(abortVoteCount),
+            slashedForExam: Boolean(slashedForExam),
+            deliveries,
+          };
+        }
+      }
+
+      const auth = req.headers.authorization;
+      const bearer = auth?.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+
+      return {
+        ok: true,
+        custodianNumber: config.custodianNumber,
+        address: identity.evmAddress,
+        x25519PublicKeyHex: identity.x25519PublicKeyHex,
+        unlocked: bearer ? consoleTokens.has(bearer) : false,
+        registered: info.registered,
+        active: info.active,
+        eligible,
+        stakeWei: info.stake.toString(),
+        totalSlashedWei: info.totalSlashed.toString(),
+        examStatus,
+        txLog: storage.getTxLog(),
+      };
+    } catch (err) {
+      return reply.code(503).send({ error: decodeContractError(err) });
+    }
+  });
+
+  app.post('/exams/:examId/approve', { preHandler: requireConsoleSession }, async (req, reply) => {
     const { examId } = req.params as { examId: string };
     try {
       return await approveRelease(examId);
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : String(err) });
+      return reply.code(400).send({ error: decodeContractError(err) });
     }
   });
 
-  app.post('/exams/:examId/deliver', async (req, reply) => {
+  app.post('/exams/:examId/deliver', { preHandler: requireConsoleSession }, async (req, reply) => {
     const { examId } = req.params as { examId: string };
     try {
       return await deliverShares(examId);
     } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : String(err) });
+      return reply.code(400).send({ error: decodeContractError(err) });
     }
   });
 
-  app.post('/exams/:examId/approve-and-deliver', async (req, reply) => {
-    const { examId } = req.params as { examId: string };
-    try {
-      return await approveAndDeliver(examId);
-    } catch (err) {
-      return reply.code(400).send({ error: err instanceof Error ? err.message : String(err) });
-    }
-  });
+  app.post(
+    '/exams/:examId/approve-and-deliver',
+    { preHandler: requireConsoleSession },
+    async (req, reply) => {
+      const { examId } = req.params as { examId: string };
+      try {
+        return await approveAndDeliver(examId);
+      } catch (err) {
+        return reply.code(400).send({ error: decodeContractError(err) });
+      }
+    },
+  );
+
+  app.post(
+    '/exams/:examId/abort-vote',
+    { preHandler: requireConsoleSession },
+    async (req, reply) => {
+      const { examId } = req.params as { examId: string };
+      try {
+        return await voteEmergencyAbort(examId);
+      } catch (err) {
+        return reply.code(400).send({ error: decodeContractError(err) });
+      }
+    },
+  );
 
   return {
     app,

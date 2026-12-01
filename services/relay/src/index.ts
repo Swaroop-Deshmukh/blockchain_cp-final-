@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import cors from '@fastify/cors';
 import { z } from 'zod';
 import { RelayStorage } from './storage.js';
 
@@ -28,6 +29,7 @@ const PostMessageSchema = z.object({
 export function createRelayApp(dataDir: string): { app: FastifyInstance; storage: RelayStorage } {
   const storage = new RelayStorage(dataDir);
   const app = Fastify({ logger: false });
+  void app.register(cors, { origin: true });
 
   app.get('/health', async () => {
     return { ok: true, service: 'relay', ...storage.getStats() };

@@ -14,6 +14,7 @@
   "dependencies": {
     "@paperguard/shared": "workspace:*",
     "@paperguard/ui": "workspace:*",
+    "@paperguard/watermark": "workspace:*",
     "@tanstack/react-query": "^5.69.0",
     "framer-motion": "^12.5.0",
     "lucide-react": "^0.483.0",

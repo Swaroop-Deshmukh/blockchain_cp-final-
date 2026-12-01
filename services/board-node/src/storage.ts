@@ -56,4 +56,15 @@ export class BoardStorage {
     if (!fs.existsSync(file)) return null;
     return JSON.parse(fs.readFileSync(file, 'utf8')) as BoardExamRecord;
   }
+
+  public loadAllPublicExamRecords(): BoardExamRecord[] {
+    if (!fs.existsSync(this.examsDir)) return [];
+    return fs
+      .readdirSync(this.examsDir)
+      .filter((f) => f.endsWith('.public.json'))
+      .map(
+        (f) => JSON.parse(fs.readFileSync(path.join(this.examsDir, f), 'utf8')) as BoardExamRecord,
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
 }

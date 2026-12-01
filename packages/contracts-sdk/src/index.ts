@@ -186,20 +186,49 @@ const ALL_INTERFACES = [
   new Interface(AuditLogArtifact.abi as ConstructorParameters<typeof Interface>[0]),
 ];
 
+const LIFECYCLE_ENUM_NAMES = [
+  'Draft',
+  'Locked',
+  'WindowOpen',
+  'Released',
+  'Running',
+  'Closed',
+  'Aborted',
+  'Audited',
+] as const;
+
 export function decodeContractError(err: unknown): string {
-  const e = err as { data?: string; info?: { error?: { data?: string } }; message?: string };
+  const e = err as {
+    data?: string;
+    info?: { error?: { data?: string } };
+    shortMessage?: string;
+    message?: string;
+  };
   const rawData = e?.data ?? e?.info?.error?.data;
   if (typeof rawData === 'string' && rawData.startsWith('0x') && rawData.length >= 10) {
     for (const iface of ALL_INTERFACES) {
       try {
         const parsed = iface.parseError(rawData);
         if (parsed) {
-          return `${parsed.name}(${parsed.args.map((a) => String(a)).join(', ')})`;
+          const base = `${parsed.name}(${parsed.args.map((a) => String(a)).join(', ')})`;
+          if (parsed.name === 'ReleaseWindowNotStarted') {
+            return `TooEarly: ${base}`;
+          }
+          if (parsed.name === 'ReleaseWindowClosed') {
+            return `WindowClosed: ${base}`;
+          }
+          if (parsed.name === 'InvalidExamState') {
+            const stateIdx = Number(parsed.args[0]);
+            const stateName = LIFECYCLE_ENUM_NAMES[stateIdx] ?? String(stateIdx);
+            const prefix = stateIdx <= 1 ? 'TooEarly: ' : '';
+            return `${prefix}InvalidExamState(${stateName})`;
+          }
+          return base;
         }
       } catch {
         // try next interface
       }
     }
   }
-  return e?.message ?? String(err);
+  return e?.shortMessage ?? e?.message ?? String(err);
 }

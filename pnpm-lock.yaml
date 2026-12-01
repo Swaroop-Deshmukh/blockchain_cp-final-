@@ -214,6 +214,9 @@ importers:
       '@paperguard/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@paperguard/watermark':
+        specifier: workspace:*
+        version: link:../../packages/watermark
       '@tanstack/react-query':
         specifier: ^5.69.0
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -503,6 +506,9 @@ importers:
 
   services/board-node:
     dependencies:
+      '@fastify/cors':
+        specifier: ^10.0.2
+        version: 10.1.0
       '@paperguard/contracts-sdk':
         specifier: workspace:*
         version: link:../../packages/contracts-sdk
@@ -537,6 +543,9 @@ importers:
 
   services/centre-node:
     dependencies:
+      '@fastify/cors':
+        specifier: ^10.0.2
+        version: 10.1.0
       '@paperguard/contracts-sdk':
         specifier: workspace:*
         version: link:../../packages/contracts-sdk
@@ -571,6 +580,9 @@ importers:
 
   services/custodian-node:
     dependencies:
+      '@fastify/cors':
+        specifier: ^10.0.2
+        version: 10.1.0
       '@paperguard/contracts-sdk':
         specifier: workspace:*
         version: link:../../packages/contracts-sdk
@@ -633,6 +645,9 @@ importers:
 
   services/relay:
     dependencies:
+      '@fastify/cors':
+        specifier: ^10.0.2
+        version: 10.1.0
       '@paperguard/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto

@@ -10,6 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const args = new Set(process.argv.slice(2));
 const checkOnly = args.has('--check') || process.env.DEV_ALL_SMOKE === '1';
+const noPortal = args.has('--no-portal') || process.env.DEV_ALL_NO_PORTAL === '1';
 const isWindows = process.platform === 'win32';
 const pnpmBin = isWindows ? 'pnpm.cmd' : 'pnpm';
 
@@ -209,16 +210,18 @@ launch('indexer', ['--filter', '@paperguard/indexer', 'start'], {
   DEPLOYMENTS_PATH: boot.deploymentsPath,
 });
 
-launch('portal', [
-  '--filter',
-  '@paperguard/portal',
-  'dev',
-  '--host',
-  '127.0.0.1',
-  '--port',
-  '5173',
-  '--strictPort',
-]);
+if (!noPortal) {
+  launch('portal', [
+    '--filter',
+    '@paperguard/portal',
+    'dev',
+    '--host',
+    '127.0.0.1',
+    '--port',
+    '5173',
+    '--strictPort',
+  ]);
+}
 
 const checks = [
   ['relay', 'http://127.0.0.1:4001/health'],
@@ -232,7 +235,7 @@ const checks = [
   ['centre-1', 'http://127.0.0.1:4022/health'],
   ['centre-2', 'http://127.0.0.1:4023/health'],
   ['api', 'http://127.0.0.1:4000/health'],
-  ['portal', 'http://127.0.0.1:5173'],
+  ...(noPortal ? [] : [['portal', 'http://127.0.0.1:5173']]),
 ];
 
 const results = await Promise.all(

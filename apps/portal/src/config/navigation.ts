@@ -44,25 +44,22 @@ export const PORTAL_NAV_ITEMS: readonly NavItem[] = [
     id: 'exam-setup',
     label: 'Exam Setup & Lock',
     path: '/exams/setup',
-    phase: 2,
     summary:
       'Author paper sections, run BN254 Feldman split (n=5, t=3), and anchor commitment Merkle root.',
     roles: ['board_admin'],
   },
   {
     id: 'custody-matrix',
-    label: 'Custodian Approvals',
+    label: 'Custodian Console',
     path: '/custody/approvals',
-    phase: 3,
     summary:
       'Staked custodian nodes verify shares, re-encrypt to centre X25519 keys, and post deliveries.',
     roles: ['board_admin', 'custodian'],
   },
   {
     id: 'centre-vault',
-    label: 'Centre Release Node',
+    label: 'Centre Console',
     path: '/centre/vault',
-    phase: 3,
     summary:
       'Verify incoming shares against on-chain commitments and reconstruct K(c,s) in memory.',
     roles: ['centre_admin', 'board_admin'],

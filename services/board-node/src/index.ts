@@ -1,7 +1,12 @@
 import { JsonRpcProvider, NonceManager, Wallet } from 'ethers';
 import Fastify, { type FastifyInstance } from 'fastify';
+import cors from '@fastify/cors';
 import { z } from 'zod';
-import { connectProtocol, type ProtocolAddresses } from '@paperguard/contracts-sdk';
+import {
+  connectProtocol,
+  decodeContractError,
+  type ProtocolAddresses,
+} from '@paperguard/contracts-sdk';
 import {
   CommitmentMerkleTree,
   StandardMerkleTree,
@@ -42,6 +47,48 @@ const PrepareExamSchema = z.object({
   }),
 });
 
+export interface BoardProgressStep {
+  stepId: string;
+  label: string;
+  status: 'pending' | 'running' | 'done' | 'failed';
+  detail?: string;
+  txHash?: string;
+  timestamp: string;
+}
+
+export interface BoardPrepareResult {
+  examId: string;
+  paperHash: Hex32;
+  codewordMerkleRoot: Hex32;
+  commitmentMerkleRoot: Hex32;
+  variantMerkleRoot: Hex32;
+  txHashes: string[];
+}
+
+export interface BoardJobRecord {
+  jobId: string;
+  examId: string;
+  status: 'running' | 'completed' | 'failed';
+  steps: BoardProgressStep[];
+  result?: BoardPrepareResult;
+  error?: string;
+}
+
+const BOARD_PIPELINE_STEPS: Array<{ stepId: string; label: string }> = [
+  { stepId: 'validate_paper', label: 'Validate paper schema & generate watermarks' },
+  { stepId: 'codeword_tree', label: 'Build Tardos codeword Merkle tree' },
+  { stepId: 'encrypt_and_upload', label: 'Generate K(c,s), AES-256-GCM encrypt & upload blobs' },
+  {
+    stepId: 'feldman_and_mailbox',
+    label: 'Feldman-split K(c,s) (n=5, t=3) & deliver custodian shares',
+  },
+  { stepId: 'chain_create', label: 'Anchor ExamCreated on ExamRegistry' },
+  { stepId: 'chain_codeword_root', label: 'Commit codeword Merkle root (pre-distribution)' },
+  { stepId: 'chain_commitments', label: 'Commit Feldman & variant Merkle roots' },
+  { stepId: 'chain_lock', label: 'Lock exam state on chain' },
+  { stepId: 'tracing_ref_and_zeroise', label: 'Encrypt tracing ref & zeroise memory buffers' },
+];
+
 export interface BoardNodeConfig {
   dataDir: string;
   passphrase: string;
@@ -56,14 +103,10 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
   storage: BoardStorage;
   address: string;
   x25519PublicKeyHex: `0x${string}`;
-  prepareAndLock: (input: z.infer<typeof PrepareExamSchema>) => Promise<{
-    examId: string;
-    paperHash: Hex32;
-    codewordMerkleRoot: Hex32;
-    commitmentMerkleRoot: Hex32;
-    variantMerkleRoot: Hex32;
-    txHashes: string[];
-  }>;
+  prepareAndLock: (
+    input: z.infer<typeof PrepareExamSchema>,
+    onProgress?: (step: BoardProgressStep) => void,
+  ) => Promise<BoardPrepareResult>;
 }> {
   const storage = new BoardStorage(config.dataDir);
   const identity = await loadOrCreateNodeKeystore({
@@ -103,7 +146,27 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
     return (await res.json()) as T;
   }
 
-  const prepareAndLock = async (rawInput: z.infer<typeof PrepareExamSchema>) => {
+  const prepareAndLock = async (
+    rawInput: z.infer<typeof PrepareExamSchema>,
+    onProgress?: (step: BoardProgressStep) => void,
+  ): Promise<BoardPrepareResult> => {
+    const emit = (
+      stepId: string,
+      status: 'running' | 'done' | 'failed',
+      extra?: { detail?: string; txHash?: string },
+    ) => {
+      const def = BOARD_PIPELINE_STEPS.find((s) => s.stepId === stepId);
+      onProgress?.({
+        stepId,
+        label: def?.label ?? stepId,
+        status,
+        detail: extra?.detail,
+        txHash: extra?.txHash,
+        timestamp: new Date().toISOString(),
+      });
+    };
+
+    emit('validate_paper', 'running');
     const input = PrepareExamSchema.parse(rawInput);
     const paper = validateExamPaper(input.paper);
     const masterSeed = randomBytes(32);
@@ -136,7 +199,11 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
           assumedColluders: 3,
           codeLength: 160,
         });
+        emit('validate_paper', 'done', {
+          detail: `${variants.length} centre variants · ${paper.sections.length} section(s)`,
+        });
 
+        emit('codeword_tree', 'running');
         // Build codeword-table Merkle tree (committed BEFORE distribution)
         const codewordLeaves: Uint8Array[] = [];
         for (const v of variants) {
@@ -154,7 +221,11 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
           }
         }
         const codewordTree = StandardMerkleTree.fromEncodedLeaves(codewordLeaves);
+        emit('codeword_tree', 'done', {
+          detail: `${codewordLeaves.length} seat codewords hashed`,
+        });
 
+        emit('encrypt_and_upload', 'running');
         // Encrypt per-(centre, section) variant with CSPRNG K(c,s), split K, upload ciphertext to relay
         const commitmentEntries: Array<{
           centreIndex: number;
@@ -167,6 +238,8 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
           { blobHash: string; variantLeafHash: Hex32 }
         >();
         const splitsByKey = new Map<string, ReturnType<typeof feldmanSplitBytes>>();
+        const totalBlobs = variants.reduce((acc, v) => acc + v.sections.length, 0);
+        let uploadedBlobs = 0;
 
         for (const v of variants) {
           for (let sectionIndex = 0; sectionIndex < v.sections.length; sectionIndex++) {
@@ -197,6 +270,7 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
               ciphertextB64,
               expectedHash: expectedBlobHash,
             });
+            uploadedBlobs++;
 
             const variantHash = to0xHex(sha256(variantBytes));
             const leafHash = hashStandardLeaf(
@@ -227,6 +301,9 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
             zeroise(key, variantBytes);
           }
         }
+        emit('encrypt_and_upload', 'done', {
+          detail: `${uploadedBlobs}/${totalBlobs} encrypted ciphertexts uploaded`,
+        });
 
         const commitmentTree = new CommitmentMerkleTree(commitmentEntries);
         const variantTree = StandardMerkleTree.fromLeafHashes(variantLeafHashes);
@@ -241,8 +318,10 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
           ),
         );
 
+        emit('feldman_and_mailbox', 'running');
         // Encrypt & post each custodian's shares to relay BEFORE lock
         let variantIdx = 0;
+        let envelopesPosted = 0;
         for (const v of variants) {
           for (let sectionIndex = 0; sectionIndex < v.sections.length; sectionIndex++) {
             const mapKey = `${v.centreIndex}:${sectionIndex}`;
@@ -290,14 +369,19 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
                 envelope: serializedEnv,
                 deliveryHash,
               });
+              envelopesPosted++;
               zeroise(sharePayload);
               zeroiseShare(share);
             }
           }
         }
+        emit('feldman_and_mailbox', 'done', {
+          detail: `${envelopesPosted} ECIES share envelopes routed to relay mailboxes`,
+        });
 
         // Anchor on-chain: createExam -> commitCodewordRoot -> setExamCommitments -> lockExam
         const examIdBig = BigInt(input.examId);
+        emit('chain_create', 'running');
         const tx1 = await protocol.examRegistry.getFunction('createExam')(
           examIdBig,
           paperHash,
@@ -310,14 +394,18 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
         );
         txHashes.push(tx1.hash);
         await tx1.wait();
+        emit('chain_create', 'done', { txHash: tx1.hash });
 
+        emit('chain_codeword_root', 'running');
         const tx2 = await protocol.examRegistry.getFunction('commitCodewordRoot')(
           examIdBig,
           codewordTree.root,
         );
         txHashes.push(tx2.hash);
         await tx2.wait();
+        emit('chain_codeword_root', 'done', { txHash: tx2.hash });
 
+        emit('chain_commitments', 'running');
         const tx3 = await protocol.examRegistry.getFunction('setExamCommitments')(
           examIdBig,
           commitmentTree.root,
@@ -325,11 +413,15 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
         );
         txHashes.push(tx3.hash);
         await tx3.wait();
+        emit('chain_commitments', 'done', { txHash: tx3.hash });
 
+        emit('chain_lock', 'running');
         const tx4 = await protocol.examRegistry.getFunction('lockExam')(examIdBig);
         txHashes.push(tx4.hash);
         await tx4.wait();
+        emit('chain_lock', 'done', { txHash: tx4.hash });
 
+        emit('tracing_ref_and_zeroise', 'running');
         // Store ONLY encrypted tracing reference on disk
         const encryptedRef = encryptTracingReference(tracingReference, tracingKey);
         storage.saveEncryptedTracingReference(input.examId, encryptedRef);
@@ -347,6 +439,9 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
           txHashes,
           createdAt: new Date().toISOString(),
         });
+        emit('tracing_ref_and_zeroise', 'done', {
+          detail: 'Encrypted tracing reference saved; secret buffers zeroised',
+        });
 
         return {
           examId: input.examId,
@@ -363,6 +458,19 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
   };
 
   const app = Fastify({ logger: false });
+  await app.register(cors, { origin: true });
+
+  const jobs = new Map<string, BoardJobRecord>();
+  const jobListeners = new Map<string, Set<(job: BoardJobRecord) => void>>();
+
+  const notifyJob = (jobId: string) => {
+    const job = jobs.get(jobId);
+    if (!job) return;
+    const listeners = jobListeners.get(jobId);
+    if (listeners) {
+      for (const fn of listeners) fn(job);
+    }
+  };
 
   app.get('/health', async () => ({
     ok: true,
@@ -371,12 +479,113 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
     x25519PublicKeyHex: identity.x25519PublicKeyHex,
   }));
 
+  app.get('/protocol', async () => ({
+    addresses: config.addresses,
+    boardAddress: identity.evmAddress,
+  }));
+
+  app.get('/exams/records', async () => ({
+    records: storage.loadAllPublicExamRecords(),
+  }));
+
   app.post('/exams/prepare-and-lock', async (req, reply) => {
     try {
       return await prepareAndLock(req.body as z.infer<typeof PrepareExamSchema>);
     } catch (err) {
+      return reply.code(400).send({ error: decodeContractError(err) });
+    }
+  });
+
+  app.post('/exams/prepare-and-lock/start', async (req, reply) => {
+    let parsedInput: z.infer<typeof PrepareExamSchema>;
+    try {
+      parsedInput = PrepareExamSchema.parse(req.body);
+      validateExamPaper(parsedInput.paper);
+    } catch (err) {
       return reply.code(400).send({ error: err instanceof Error ? err.message : String(err) });
     }
+
+    const jobId = `job-${parsedInput.examId}-${Date.now()}`;
+    const job: BoardJobRecord = {
+      jobId,
+      examId: parsedInput.examId,
+      status: 'running',
+      steps: BOARD_PIPELINE_STEPS.map((s) => ({
+        stepId: s.stepId,
+        label: s.label,
+        status: 'pending',
+        timestamp: new Date().toISOString(),
+      })),
+    };
+    jobs.set(jobId, job);
+
+    void prepareAndLock(parsedInput, (ev) => {
+      const idx = job.steps.findIndex((s) => s.stepId === ev.stepId);
+      if (idx >= 0) {
+        job.steps[idx] = ev;
+      } else {
+        job.steps.push(ev);
+      }
+      notifyJob(jobId);
+    })
+      .then((result) => {
+        job.status = 'completed';
+        job.result = result;
+        notifyJob(jobId);
+      })
+      .catch((err) => {
+        job.status = 'failed';
+        job.error = decodeContractError(err);
+        const runningStep = job.steps.find((s) => s.status === 'running');
+        if (runningStep) {
+          runningStep.status = 'failed';
+          runningStep.detail = job.error;
+        }
+        notifyJob(jobId);
+      });
+
+    return reply.code(202).send({ jobId, examId: parsedInput.examId });
+  });
+
+  app.get('/jobs/:jobId', async (req, reply) => {
+    const { jobId } = req.params as { jobId: string };
+    const job = jobs.get(jobId);
+    if (!job) return reply.code(404).send({ error: 'Job not found' });
+    return job;
+  });
+
+  app.get('/jobs/:jobId/stream', async (req, reply) => {
+    const { jobId } = req.params as { jobId: string };
+    const job = jobs.get(jobId);
+    if (!job) return reply.code(404).send({ error: 'Job not found' });
+
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'Access-Control-Allow-Origin': '*',
+    });
+
+    const writeSnapshot = (snapshot: BoardJobRecord) => {
+      reply.raw.write(`data: ${JSON.stringify(snapshot)}\n\n`);
+      if (snapshot.status === 'completed' || snapshot.status === 'failed') {
+        cleanup();
+        reply.raw.end();
+      }
+    };
+
+    const listeners = jobListeners.get(jobId) ?? new Set();
+    jobListeners.set(jobId, listeners);
+    const onUpdate = (updated: BoardJobRecord) => writeSnapshot(updated);
+    const cleanup = () => {
+      listeners.delete(onUpdate);
+      req.raw.off('close', cleanup);
+    };
+
+    listeners.add(onUpdate);
+    req.raw.on('close', cleanup);
+    writeSnapshot(job);
+    return reply;
   });
 
   for (const action of [
@@ -394,7 +603,7 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
           return { examId, txHash: tx.hash };
         });
       } catch (err) {
-        return reply.code(400).send({ error: err instanceof Error ? err.message : String(err) });
+        return reply.code(400).send({ error: decodeContractError(err) });
       }
     });
   }

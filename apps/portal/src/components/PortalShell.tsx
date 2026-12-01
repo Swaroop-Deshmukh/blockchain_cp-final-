@@ -20,6 +20,8 @@ import {
   type CommandItem,
 } from '@paperguard/ui';
 import { PORTAL_NAV_ITEMS } from '../config/navigation.js';
+import type { ApiChainEvent, ApiExamRecord } from '../lib/api.js';
+import { DevControlsPanel } from './DevControlsPanel.js';
 
 export interface PortalShellProps {
   role: Role;
@@ -29,6 +31,16 @@ export interface PortalShellProps {
   lifecycle: LifecycleState;
   chainStatus: ChainStatus;
   onChainStatusChange: (status: ChainStatus) => void;
+  exams: ApiExamRecord[];
+  selectedExamId: string | null;
+  onSelectExam: (examId: string) => void;
+  activeExam: ApiExamRecord | null;
+  events: ApiChainEvent[];
+  activeCustodian: number;
+  onActiveCustodianChange: (n: number) => void;
+  activeCentre: number;
+  onActiveCentreChange: (n: number) => void;
+  onResetLocalState: () => void;
   children: React.ReactNode;
 }
 
@@ -45,6 +57,16 @@ export function PortalShell({
   lifecycle,
   chainStatus,
   onChainStatusChange,
+  exams,
+  selectedExamId,
+  onSelectExam,
+  activeExam,
+  events,
+  activeCustodian,
+  onActiveCustodianChange,
+  activeCentre,
+  onActiveCentreChange,
+  onResetLocalState,
   children,
 }: PortalShellProps) {
   const location = useLocation();
@@ -191,7 +213,7 @@ export function PortalShell({
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              {/* Exam selector (real state: none deployed yet) */}
+              {/* Exam selector (real indexed exams) */}
               <div className="flex items-center gap-2">
                 <label htmlFor="exam-selector" className="sr-only">
                   Active exam
@@ -199,10 +221,21 @@ export function PortalShell({
                 <select
                   id="exam-selector"
                   aria-label="Active exam selector"
-                  defaultValue="none"
+                  value={selectedExamId ?? 'none'}
+                  onChange={(e) => {
+                    if (e.target.value !== 'none') onSelectExam(e.target.value);
+                  }}
                   className="h-8 max-w-[190px] sm:max-w-[260px] rounded-md border border-[var(--pg-border)] bg-[var(--pg-surface-elevated)] px-2.5 text-xs text-[var(--pg-text)] focus:outline-2 focus:outline-[var(--pg-emerald)]"
                 >
-                  <option value="none">No deployed exam (Phase 2)</option>
+                  {exams.length === 0 ? (
+                    <option value="none">No deployed exams yet</option>
+                  ) : (
+                    exams.map((ex) => (
+                      <option key={ex.examId} value={ex.examId}>
+                        Exam #{ex.examId} · {ex.state}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -254,15 +287,35 @@ export function PortalShell({
                   <div className="absolute right-0 mt-2 w-72 rounded-lg border border-[var(--pg-border-strong)] bg-[var(--pg-surface)] p-3 shadow-xl z-50">
                     <div className="flex items-center justify-between pb-2 border-b border-[var(--pg-border)]">
                       <span className="text-xs font-semibold text-[var(--pg-text)]">
-                        Notifications
+                        Chain &amp; Relay Notifications
                       </span>
                       <Badge tone={chainStatus.connected ? 'emerald' : 'red'}>
                         {chainStatus.connected ? 'RPC Live' : 'RPC Down'}
                       </Badge>
                     </div>
-                    <p className="py-4 text-center text-xs text-[var(--pg-muted)]">
-                      No exam events or relay deliveries recorded yet.
-                    </p>
+                    {events.length === 0 ? (
+                      <p className="py-4 text-center text-xs text-[var(--pg-muted)]">
+                        No exam events or relay deliveries recorded yet.
+                      </p>
+                    ) : (
+                      <ul className="max-h-56 overflow-y-auto divide-y divide-[var(--pg-border)] mt-1">
+                        {events.slice(0, 8).map((ev) => (
+                          <li key={ev.id} className="py-2 text-[11px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[var(--pg-text)]">
+                                {ev.contractName}.{ev.eventName}
+                              </span>
+                              <span className="pg-mono text-[10px] text-[var(--pg-muted)]">
+                                #{ev.blockNumber}
+                              </span>
+                            </div>
+                            <div className="pg-mono text-[10px] text-[var(--pg-muted)] truncate">
+                              {ev.txHash}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
               </div>
@@ -321,6 +374,19 @@ export function PortalShell({
           <div className="border-t border-[var(--pg-border)] bg-[var(--pg-bg)]/70 px-4 py-2 lg:px-6">
             <Stepper steps={lifecycleSteps} currentStepId={lifecycle} />
           </div>
+
+          {/* Dev Controls (chainId 31337 ONLY) */}
+          <DevControlsPanel
+            chainStatus={chainStatus}
+            role={role}
+            onRoleChange={onRoleChange}
+            activeCustodian={activeCustodian}
+            onActiveCustodianChange={onActiveCustodianChange}
+            activeCentre={activeCentre}
+            onActiveCentreChange={onActiveCentreChange}
+            activeExam={activeExam}
+            onResetLocalState={onResetLocalState}
+          />
         </header>
 
         {/* Page Content */}

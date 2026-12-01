@@ -296,6 +296,16 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
     return { centres };
   });
 
+  app.get('/events', async (req) => {
+    const { limit } = req.query as { limit?: string };
+    const take = Math.min(200, Math.max(1, Number(limit ?? 50) || 50));
+    const events = await storage.prisma.chainEvent.findMany({
+      orderBy: [{ blockNumber: 'desc' }, { logIndex: 'desc' }],
+      take,
+    });
+    return { events };
+  });
+
   app.get(
     '/exams/:examId/deliveries',
     { preHandler: requireRoles(['board_admin', 'custodian', 'centre_admin', 'auditor']) },
