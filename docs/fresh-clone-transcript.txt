@@ -1,0 +1,755 @@
+=== PaperGuard Fresh-Clone Docker Verification ===
+Tue Dec  1 10:22:36 UTC 2026
+v22.23.5
+Cloning into '/fresh-repo'...
+done.
+def8b72 fix(ci): pass DATABASE_URL/REDIS_URL through turbo.json for Docker & CI tests
+Preparing pnpm@12.11.2 for immediate activation...
+Downloading the pnpm 12.11.2 binary for linux-x64...
+12.11.2
+Scope: all 18 workspace projects
+? Verifying lockfile against supply-chain policies (1045 entries)...
+Progress: resolved 922, reused 0, downloaded 1, added 0
+Progress: resolved 922, reused 0, downloaded 26, added 0
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /root/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 922, reused 0, downloaded 75, added 64
+Progress: resolved 922, reused 0, downloaded 95, added 64
+Progress: resolved 922, reused 0, downloaded 106, added 96
+[WARN] Tarball download average speed 30 KiB/s (size 95 KiB) is below 50 KiB/s: https://registry.npmjs.org/diff/-/diff-4.0.4.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 123, added 96
+[WARN] Tarball download average speed 21 KiB/s (size 54 KiB) is below 50 KiB/s: https://registry.npmjs.org/table/-/table-6.10.2.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 149, added 128
+Progress: resolved 922, reused 0, downloaded 162, added 160
+[WARN] Tarball download average speed 44 KiB/s (size 430 KiB) is below 50 KiB/s: https://registry.npmjs.org/@testing-library/dom/-/dom-10.4.2.tgz (GET)
+[WARN] Tarball download average speed 22 KiB/s (size 180 KiB) is below 50 KiB/s: https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.4.24.tgz (GET)
+[WARN] Tarball download average speed 25 KiB/s (size 38 KiB) is below 50 KiB/s: https://registry.npmjs.org/@vitest/mocker/-/mocker-3.2.7.tgz (GET)
+[WARN] Tarball download average speed 11 KiB/s (size 20 KiB) is below 50 KiB/s: https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.9.tgz (GET)
+[WARN] Tarball download average speed 40 KiB/s (size 72 KiB) is below 50 KiB/s: https://registry.npmjs.org/yargs/-/yargs-17.7.3.tgz (GET)
+[WARN] Tarball download average speed 4 KiB/s (size 4 KiB) is below 50 KiB/s: https://registry.npmjs.org/glob-parent/-/glob-parent-5.1.2.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 193, added 192
+[WARN] Tarball download average speed 14 KiB/s (size 93 KiB) is below 50 KiB/s: https://registry.npmjs.org/ethjs-unit/-/ethjs-unit-0.1.6.tgz (GET)
+[WARN] Tarball download average speed 43 KiB/s (size 347 KiB) is below 50 KiB/s: https://registry.npmjs.org/@typescript-eslint/eslint-plugin/-/eslint-plugin-8.74.0.tgz (GET)
+[WARN] Tarball download average speed 15 KiB/s (size 20 KiB) is below 50 KiB/s: https://registry.npmjs.org/jsonschema/-/jsonschema-1.5.0.tgz (GET)
+[WARN] Tarball download average speed 2 KiB/s (size 6 KiB) is below 50 KiB/s: https://registry.npmjs.org/http-proxy-agent/-/http-proxy-agent-7.0.2.tgz (GET)
+[WARN] Tarball download average speed 1 KiB/s (size 4 KiB) is below 50 KiB/s: https://registry.npmjs.org/which/-/which-2.0.2.tgz (GET)
+[WARN] Tarball download average speed 9 KiB/s (size 15 KiB) is below 50 KiB/s: https://registry.npmjs.org/sonic-boom/-/sonic-boom-4.2.1.tgz (GET)
+[WARN] Tarball download average speed 2 KiB/s (size 7 KiB) is below 50 KiB/s: https://registry.npmjs.org/readdirp/-/readdirp-4.1.2.tgz (GET)
+[WARN] Tarball download average speed 45 KiB/s (size 185 KiB) is below 50 KiB/s: https://registry.npmjs.org/tailwindcss/-/tailwindcss-4.3.5.tgz (GET)
+[WARN] Tarball download average speed 29 KiB/s (size 42 KiB) is below 50 KiB/s: https://registry.npmjs.org/@adobe/css-tools/-/css-tools-4.5.0.tgz (GET)
+[WARN] Tarball download average speed 14 KiB/s (size 99 KiB) is below 50 KiB/s: https://registry.npmjs.org/path-scurry/-/path-scurry-2.0.2.tgz (GET)
+[WARN] Tarball download average speed 11 KiB/s (size 39 KiB) is below 50 KiB/s: https://registry.npmjs.org/confbox/-/confbox-0.2.4.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 233, added 224
+[WARN] Tarball download average speed 32 KiB/s (size 417 KiB) is below 50 KiB/s: https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz (GET)
+[WARN] Tarball download average speed 41 KiB/s (size 232 KiB) is below 50 KiB/s: https://registry.npmjs.org/uglify-js/-/uglify-js-3.19.3.tgz (GET)
+[WARN] Tarball download average speed 27 KiB/s (size 61 KiB) is below 50 KiB/s: https://registry.npmjs.org/yargs/-/yargs-16.2.2.tgz (GET)
+[WARN] Request took 12870ms: https://registry.npmjs.org/@tailwindcss%2Foxide-freebsd-x64
+[WARN] Tarball download average speed 2 KiB/s (size 10 KiB) is below 50 KiB/s: https://registry.npmjs.org/json-schema-ref-resolver/-/json-schema-ref-resolver-3.0.1.tgz (GET)
+Downloading solc@0.8.26: 0.00 B/6.34 MB
+[WARN] Request took 13201ms: https://registry.npmjs.org/@tailwindcss%2Foxide-linux-x64-musl
+[WARN] Tarball download average speed 18 KiB/s (size 81 KiB) is below 50 KiB/s: https://registry.npmjs.org/minipass/-/minipass-7.1.3.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 252, added 224
+[WARN] Tarball download average speed 39 KiB/s (size 191 KiB) is below 50 KiB/s: https://registry.npmjs.org/turbo/-/turbo-2.11.13.tgz (GET)
+[WARN] Tarball download average speed 13 KiB/s (size 118 KiB) is below 50 KiB/s: https://registry.npmjs.org/@noble/ciphers/-/ciphers-1.3.0.tgz (GET)
+[WARN] Tarball download average speed 17 KiB/s (size 25 KiB) is below 50 KiB/s: https://registry.npmjs.org/aria-query/-/aria-query-5.3.2.tgz (GET)
+[WARN] Tarball download average speed 29 KiB/s (size 524 KiB) is below 50 KiB/s: https://registry.npmjs.org/fastify/-/fastify-5.12.8.tgz (GET)
+[WARN] Tarball download average speed 29 KiB/s (size 290 KiB) is below 50 KiB/s: https://registry.npmjs.org/undici/-/undici-6.29.1.tgz (GET)
+[WARN] Tarball download average speed 47 KiB/s (size 436 KiB) is below 50 KiB/s: https://registry.npmjs.org/@types/node/-/node-22.20.7.tgz (GET)
+[WARN] Tarball download average speed 40 KiB/s (size 695 KiB) is below 50 KiB/s: https://registry.npmjs.org/handlebars/-/handlebars-4.7.10.tgz (GET)
+[WARN] Tarball download average speed 2 KiB/s (size 5 KiB) is below 50 KiB/s: https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz (GET)
+[WARN] Tarball download average speed 43 KiB/s (size 816 KiB) is below 50 KiB/s: https://registry.npmjs.org/motion-dom/-/motion-dom-12.43.0.tgz (GET)
+[WARN] Tarball download average speed 25 KiB/s (size 54 KiB) is below 50 KiB/s: https://registry.npmjs.org/yargs/-/yargs-15.4.1.tgz (GET)
+[WARN] Tarball download average speed 6 KiB/s (size 16 KiB) is below 50 KiB/s: https://registry.npmjs.org/@prisma/config/-/config-6.19.3.tgz (GET)
+[WARN] Tarball download average speed 45 KiB/s (size 72 KiB) is below 50 KiB/s: https://registry.npmjs.org/glob/-/glob-11.1.0.tgz (GET)
+[WARN] Tarball download average speed 17 KiB/s (size 38 KiB) is below 50 KiB/s: https://registry.npmjs.org/solidity-coverage/-/solidity-coverage-0.8.17.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 297, added 288
+[WARN] Tarball download average speed 33 KiB/s (size 122 KiB) is below 50 KiB/s: https://registry.npmjs.org/fast-json-stringify/-/fast-json-stringify-7.3.11.tgz (GET)
+[WARN] Tarball download average speed 8 KiB/s (size 9 KiB) is below 50 KiB/s: https://registry.npmjs.org/@types/chai/-/chai-4.3.20.tgz (GET)
+[WARN] Tarball download average speed 36 KiB/s (size 37 KiB) is below 50 KiB/s: https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.16.tgz (GET)
+[WARN] Request took 20838ms: https://registry.npmjs.org/@prisma%2Fget-platform
+[WARN] Tarball download average speed 0 KiB/s (size 14 KiB) is below 50 KiB/s: https://registry.npmjs.org/minimatch/-/minimatch-5.1.9.tgz (GET)
+[WARN] Tarball download average speed 9 KiB/s (size 30 KiB) is below 50 KiB/s: https://registry.npmjs.org/@cspotcode/source-map-support/-/source-map-support-0.8.1.tgz (GET)
+[WARN] Tarball download average speed 7 KiB/s (size 152 KiB) is below 50 KiB/s: https://registry.npmjs.org/jackspeak/-/jackspeak-4.2.3.tgz (GET)
+[WARN] Request took 10458ms: https://registry.npmjs.org/@sentry%2Fcore
+[WARN] Tarball download average speed 1 KiB/s (size 4 KiB) is below 50 KiB/s: https://registry.npmjs.org/@types/qrcode/-/qrcode-1.5.6.tgz (GET)
+[WARN] Request took 22168ms: https://registry.npmjs.org/@prisma%2Fengines
+Progress: resolved 922, reused 0, downloaded 349, added 320
+[WARN] Tarball download average speed 22 KiB/s (size 40 KiB) is below 50 KiB/s: https://registry.npmjs.org/elliptic/-/elliptic-6.6.1.tgz (GET)
+[WARN] Request took 24865ms: https://registry.npmjs.org/@playwright%2Ftest
+Downloading @prisma/client@6.19.3: 0.00 B/27.25 MB
+[WARN] Tarball download average speed 7 KiB/s (size 16 KiB) is below 50 KiB/s: https://registry.npmjs.org/ethereum-cryptography/-/ethereum-cryptography-1.2.0.tgz (GET)
+[WARN] Tarball download average speed 28 KiB/s (size 143 KiB) is below 50 KiB/s: https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz (GET)
+[WARN] Tarball download average speed 23 KiB/s (size 218 KiB) is below 50 KiB/s: https://registry.npmjs.org/node-fetch-native/-/node-fetch-native-1.6.7.tgz (GET)
+[WARN] Tarball download average speed 13 KiB/s (size 194 KiB) is below 50 KiB/s: https://registry.npmjs.org/source-map/-/source-map-0.6.1.tgz (GET)
+Downloading @prisma/client@6.19.3: 1.48 MB/27.25 MB
+Downloading solc@0.8.26: 700.40 kB/6.34 MB
+Progress: resolved 922, reused 0, downloaded 465, added 448
+[WARN] Tarball download average speed 45 KiB/s (size 49 KiB) is below 50 KiB/s: https://registry.npmjs.org/ethereumjs-util/-/ethereumjs-util-7.1.5.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 480, added 448
+Progress: resolved 922, reused 0, downloaded 499, added 480
+[WARN] Tarball download average speed 46 KiB/s (size 244 KiB) is below 50 KiB/s: https://registry.npmjs.org/@fastify/static/-/static-8.3.0.tgz (GET)
+[WARN] Tarball download average speed 49 KiB/s (size 402 KiB) is below 50 KiB/s: https://registry.npmjs.org/@types/node/-/node-22.7.5.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 538, added 512
+Downloading @nomicfoundation/edr-linux-x64-gnu@0.26.0: 0.00 B/13.84 MB
+[WARN] Tarball download average speed 29 KiB/s (size 49 KiB) is below 50 KiB/s: https://registry.npmjs.org/@testing-library/react/-/react-16.3.3.tgz (GET)
+[WARN] Request took 37046ms: https://registry.npmjs.org/@tailwindcss%2Foxide-win32-x64-msvc
+Downloading solc@0.8.26: 1.01 MB/6.34 MB
+[WARN] Tarball download average speed 5 KiB/s (size 7 KiB) is below 50 KiB/s: https://registry.npmjs.org/for-each/-/for-each-0.3.5.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 593, added 576
+[WARN] Tarball download average speed 19 KiB/s (size 183 KiB) is below 50 KiB/s: https://registry.npmjs.org/@prisma/fetch-engine/-/fetch-engine-6.19.3.tgz (GET)
+[WARN] Request took 12631ms: https://registry.npmjs.org/react
+[WARN] Tarball download average speed 15 KiB/s (size 27 KiB) is below 50 KiB/s: https://registry.npmjs.org/@noble/secp256k1/-/secp256k1-1.7.1.tgz (GET)
+[WARN] Tarball download average speed 46 KiB/s (size 68 KiB) is below 50 KiB/s: https://registry.npmjs.org/decimal.js/-/decimal.js-10.6.0.tgz (GET)
+[WARN] Tarball download average speed 22 KiB/s (size 48 KiB) is below 50 KiB/s: https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz (GET)
+[WARN] Tarball download average speed 13 KiB/s (size 251 KiB) is below 50 KiB/s: https://registry.npmjs.org/@nomicfoundation/ignition-core/-/ignition-core-0.15.15.tgz (GET)
+[WARN] Request took 10085ms: https://registry.npmjs.org/tldts-core
+[WARN] Request took 15970ms: https://registry.npmjs.org/react-dom
+[WARN] Tarball download average speed 4 KiB/s (size 21 KiB) is below 50 KiB/s: https://registry.npmjs.org/@ethersproject/strings/-/strings-5.8.0.tgz (GET)
+[WARN] Tarball download average speed 46 KiB/s (size 569 KiB) is below 50 KiB/s: https://registry.npmjs.org/zod/-/zod-3.25.76.tgz (GET)
+[WARN] Request took 16834ms: https://registry.npmjs.org/playwright-core
+Downloading @napi-rs/canvas-linux-x64-gnu@0.1.100: 0.00 B/13.95 MB
+[WARN] Tarball download average speed 24 KiB/s (size 53 KiB) is below 50 KiB/s: https://registry.npmjs.org/@nomicfoundation/hardhat-ethers/-/hardhat-ethers-3.1.4.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 687, added 672
+Progress: resolved 922, reused 0, downloaded 691, added 672
+[WARN] Tarball download average speed 33 KiB/s (size 100 KiB) is below 50 KiB/s: https://registry.npmjs.org/@typescript-eslint/typescript-estree/-/typescript-estree-8.74.0.tgz (GET)
+[WARN] Tarball download average speed 23 KiB/s (size 109 KiB) is below 50 KiB/s: https://registry.npmjs.org/micro-packed/-/micro-packed-0.7.3.tgz (GET)
+[WARN] Request took 14064ms: https://registry.npmjs.org/typescript
+Progress: resolved 922, reused 0, downloaded 719, added 704
+[WARN] Tarball download average speed 10 KiB/s (size 38 KiB) is below 50 KiB/s: https://registry.npmjs.org/async/-/async-1.5.2.tgz (GET)
+Downloading @nomicfoundation/edr-linux-x64-gnu@0.26.0: 2.86 MB/13.84 MB
+[WARN] Tarball download average speed 36 KiB/s (size 123 KiB) is below 50 KiB/s: https://registry.npmjs.org/diff/-/diff-5.2.2.tgz (GET)
+[WARN] Request took 17199ms: https://registry.npmjs.org/react-refresh
+Downloading @turbo/linux-64@2.11.13: 0.00 B/27.39 MB
+[WARN] Tarball download average speed 23 KiB/s (size 524 KiB) is below 50 KiB/s: https://registry.npmjs.org/mocha/-/mocha-11.8.0.tgz (GET)
+[WARN] Tarball download average speed 48 KiB/s (size 223 KiB) is below 50 KiB/s: https://registry.npmjs.org/@adraffy/ens-normalize/-/ens-normalize-1.11.1.tgz (GET)
+[WARN] Tarball download average speed 43 KiB/s (size 81 KiB) is below 50 KiB/s: https://registry.npmjs.org/consola/-/consola-3.4.2.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 754, added 736
+[WARN] Tarball download average speed 9 KiB/s (size 85 KiB) is below 50 KiB/s: https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz (GET)
+[WARN] Tarball download average speed 4 KiB/s (size 38 KiB) is below 50 KiB/s: https://registry.npmjs.org/pg-protocol/-/pg-protocol-1.16.1.tgz (GET)
+[WARN] Tarball download average speed 28 KiB/s (size 197 KiB) is below 50 KiB/s: https://registry.npmjs.org/ajv/-/ajv-6.15.0.tgz (GET)
+Downloading pdfjs-dist@4.10.38: 0.00 B/10.34 MB
+[WARN] Tarball download average speed 36 KiB/s (size 691 KiB) is below 50 KiB/s: https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz (GET)
+[WARN] Request took 17386ms: https://registry.npmjs.org/tldts
+Downloading prisma@6.19.3: 0.00 B/17.62 MB
+[WARN] Tarball download average speed 19 KiB/s (size 624 KiB) is below 50 KiB/s: https://registry.npmjs.org/eslint/-/eslint-9.39.5.tgz (GET)
+[WARN] Tarball download average speed 13 KiB/s (size 25 KiB) is below 50 KiB/s: https://registry.npmjs.org/react/-/react-19.3.1.tgz (GET)
+[WARN] Tarball download average speed 5 KiB/s (size 42 KiB) is below 50 KiB/s: https://registry.npmjs.org/ignore/-/ignore-7.0.17.tgz (GET)
+[WARN] Tarball download average speed 20 KiB/s (size 91 KiB) is below 50 KiB/s: https://registry.npmjs.org/@scure/bip39/-/bip39-1.3.0.tgz (GET)
+[WARN] Tarball download average speed 17 KiB/s (size 553 KiB) is below 50 KiB/s: https://registry.npmjs.org/hardhat/-/hardhat-2.30.0.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 871, added 864
+[WARN] Request took 31593ms: https://registry.npmjs.org/playwright
+[WARN] Tarball download average speed 21 KiB/s (size 262 KiB) is below 50 KiB/s: https://registry.npmjs.org/@noble/curves/-/curves-1.2.0.tgz (GET)
+Downloading solc@0.8.26: 2.17 MB/6.34 MB
+[WARN] Tarball download average speed 42 KiB/s (size 2671 KiB) is below 50 KiB/s: https://registry.npmjs.org/prettier/-/prettier-2.8.8.tgz (GET)
+[WARN] Request took 61087ms: https://registry.npmjs.org/@prisma%2Ffetch-engine
+[WARN] Request took 13698ms: https://registry.npmjs.org/typescript
+Progress: resolved 922, reused 0, downloaded 901, added 896
+[WARN] Tarball download average speed 1 KiB/s (size 120 KiB) is below 50 KiB/s: https://registry.npmjs.org/@ethereumjs/util/-/util-9.1.0.tgz (GET)
+[WARN] GET https://registry.npmjs.org/@babel/parser/-/parser-7.29.15.tgz error (Failed to fetch https://registry.npmjs.org/@babel/parser/-/parser-7.29.15.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.28.2.tgz error (Failed to fetch https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.28.2.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/@rollup/rollup-linux-x64-gnu/-/rollup-linux-x64-gnu-4.69.0.tgz error (Failed to fetch https://registry.npmjs.org/@rollup/rollup-linux-x64-gnu/-/rollup-linux-x64-gnu-4.69.0.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/@napi-rs/canvas-linux-x64-gnu/-/canvas-linux-x64-gnu-0.1.100.tgz error (Failed to fetch https://registry.npmjs.org/@napi-rs/canvas-linux-x64-gnu/-/canvas-linux-x64-gnu-0.1.100.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/@turbo/linux-64/-/linux-64-2.11.13.tgz error (Failed to fetch https://registry.npmjs.org/@turbo/linux-64/-/linux-64-2.11.13.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/pdf-lib/-/pdf-lib-1.17.1.tgz error (Failed to fetch https://registry.npmjs.org/pdf-lib/-/pdf-lib-1.17.1.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/solc/-/solc-0.8.26.tgz error (Failed to fetch https://registry.npmjs.org/solc/-/solc-0.8.26.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/react-router/-/react-router-7.18.7.tgz error (Failed to fetch https://registry.npmjs.org/react-router/-/react-router-7.18.7.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/prisma/-/prisma-6.19.3.tgz error (Failed to fetch https://registry.npmjs.org/prisma/-/prisma-6.19.3.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-4.10.38.tgz error (Failed to fetch https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-4.10.38.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/@nomicfoundation/edr-linux-x64-gnu/-/edr-linux-x64-gnu-0.26.0.tgz error (Failed to fetch https://registry.npmjs.org/@nomicfoundation/edr-linux-x64-gnu/-/edr-linux-x64-gnu-0.26.0.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/@prisma/client/-/client-6.19.3.tgz error (Failed to fetch https://registry.npmjs.org/@prisma/client/-/client-6.19.3.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/@babel/types/-/types-7.29.15.tgz error (Failed to fetch https://registry.npmjs.org/@babel/types/-/types-7.29.15.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/ox/-/ox-0.14.67.tgz error (Failed to fetch https://registry.npmjs.org/ox/-/ox-0.14.67.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/effect/-/effect-3.21.0.tgz error (Failed to fetch https://registry.npmjs.org/effect/-/effect-3.21.0.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/@nomicfoundation/solidity-analyzer-linux-x64-gnu/-/solidity-analyzer-linux-x64-gnu-0.1.2.tgz error (Failed to fetch https://registry.npmjs.org/@nomicfoundation/solidity-analyzer-linux-x64-gnu/-/solidity-analyzer-linux-x64-gnu-0.1.2.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz error (Failed to fetch https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/jsdom/-/jsdom-26.1.0.tgz error (Failed to fetch https://registry.npmjs.org/jsdom/-/jsdom-26.1.0.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] GET https://registry.npmjs.org/pako/-/pako-1.0.11.tgz error (Failed to fetch https://registry.npmjs.org/pako/-/pako-1.0.11.tgz: error decoding response body: request or response body error: operation timed out) — 1
+Will retry in 10s. 1 retries left.
+[WARN] Tarball download average speed 16 KiB/s (size 4292 KiB) is below 50 KiB/s: https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.12.tgz (GET)
+Progress: resolved 922, reused 0, downloaded 905, added 896
+Progress: resolved 922, reused 0, downloaded 906, added 896
+Downloading @napi-rs/canvas-linux-x64-gnu@0.1.100: 4.45 MB/13.95 MB
+Downloading @napi-rs/canvas-linux-x64-gnu@0.1.100: 9.15 MB/13.95 MB
+Downloading @napi-rs/canvas-linux-x64-gnu@0.1.100: 13.70 MB/13.95 MB
+Downloading @turbo/linux-64@2.11.13: 3.85 MB/27.39 MB
+Downloading @turbo/linux-64@2.11.13: 7.88 MB/27.39 MB
+Downloading @turbo/linux-64@2.11.13: 12.59 MB/27.39 MB
+Downloading @turbo/linux-64@2.11.13: 16.80 MB/27.39 MB
+Downloading @turbo/linux-64@2.11.13: 22.56 MB/27.39 MB
+Downloading solc@0.8.26: 15.62 kB/6.34 MB
+Downloading solc@0.8.26: 6.03 MB/6.34 MB
+Downloading prisma@6.19.3: 5.39 MB/17.62 MB
+Downloading prisma@6.19.3: 11.63 MB/17.62 MB
+Downloading pdfjs-dist@4.10.38: 15.62 kB/10.34 MB
+Downloading pdfjs-dist@4.10.38: 5.99 MB/10.34 MB
+Downloading @nomicfoundation/edr-linux-x64-gnu@0.26.0: 8.19 kB/13.84 MB
+Downloading @nomicfoundation/edr-linux-x64-gnu@0.26.0: 3.82 MB/13.84 MB
+Downloading @nomicfoundation/edr-linux-x64-gnu@0.26.0: 7.19 MB/13.84 MB
+Downloading @nomicfoundation/edr-linux-x64-gnu@0.26.0: 10.89 MB/13.84 MB
+Progress: resolved 922, reused 0, downloaded 914, added 896
+Downloading @prisma/client@6.19.3: 4.48 MB/27.25 MB
+Downloading @prisma/client@6.19.3: 10.87 MB/27.25 MB
+Downloading @prisma/client@6.19.3: 16.02 MB/27.25 MB
+Downloading @prisma/client@6.19.3: 21.29 MB/27.25 MB
+Downloading @prisma/client@6.19.3: 27.13 MB/27.25 MB
+Progress: resolved 922, reused 0, downloaded 917, added 896
+Progress: resolved 922, reused 0, downloaded 920, added 896
+✓ Lockfile passes supply-chain policies (1045 entries in 5m 58.9s)
+Lockfile is up to date, resolution step is skipped
+Packages: +922
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 922, reused 0, downloaded 922, added 922, done
+.../keccak@3.0.4/node_modules/keccak install$ node-gyp-build || exit 0
+.../esbuild@0.25.12/node_modules/esbuild postinstall$ node install.js
+.../esbuild@0.28.2/node_modules/esbuild postinstall$ node install.js
+.../node_modules/secp256k1 install$ node-gyp-build || exit 0
+.../node_modules/@prisma/engines postinstall$ node scripts/postinstall.js
+.../esbuild@0.28.2/node_modules/esbuild postinstall: Done
+.../esbuild@0.25.12/node_modules/esbuild postinstall: Done
+.../node_modules/secp256k1 install: Done
+.../keccak@3.0.4/node_modules/keccak install: Done
+.../node_modules/@prisma/engines postinstall: Done
+.../node_modules/prisma preinstall$ node scripts/preinstall-entry.js
+.../node_modules/prisma preinstall: Done
+.../node_modules/@prisma/client postinstall$ node scripts/postinstall.js
+.../node_modules/@prisma/client postinstall: prisma:warn We could not find your Prisma schema in the default locations (see: https://pris.ly/d/prisma-schema-location).
+.../node_modules/@prisma/client postinstall: If you have a Prisma schema file in a custom path, you will need to run
+.../node_modules/@prisma/client postinstall: `prisma generate --schema=./path/to/your/schema.prisma` to generate Prisma Client.
+.../node_modules/@prisma/client postinstall: If you do not have a Prisma schema file yet, you can ignore this message.
+.../node_modules/@prisma/client postinstall: 
+.../node_modules/@prisma/client postinstall: Done
+. prepare$ husky
+. prepare: Done
+
+devDependencies:
++ @eslint/js 9.39.5
++ @playwright/test 1.65.1
++ @types/node 22.20.7
++ eslint 9.39.5
++ eslint-config-prettier 10.1.9
++ eslint-plugin-react-hooks 5.2.0
++ globals 16.5.0
++ husky 9.1.7
++ prettier 3.10.1
++ turbo 2.11.13
++ typescript 5.9.3
++ typescript-eslint 8.74.0
++ vitest 3.2.7
+
+Done in 7m 39.6s using pnpm v12.11.2
+$ eslint .
+$ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ turbo run build
+
+Attention:
+Turborepo now collects completely anonymous telemetry regarding usage.
+This information is used to shape the Turborepo roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://turborepo.dev/docs/telemetry
+
+
+   • Packages in scope: @paperguard/api, @paperguard/board-node, @paperguard/centre-node, @paperguard/contracts, @paperguard/contracts-sdk, @paperguard/crypto, @paperguard/custodian-node, @paperguard/exam-client, @paperguard/forensics, @paperguard/indexer, @paperguard/integration-tests, @paperguard/portal, @paperguard/print-station, @paperguard/relay, @paperguard/shared, @paperguard/ui, @paperguard/watermark
+   • Running build in 17 packages
+   • Remote caching disabled
+
+@paperguard/shared:build: cache miss, executing e7f8fc49f28ba8b5
+@paperguard/crypto:build: cache miss, executing 79bd081d97b311fe
+@paperguard/crypto:build: $ tsc -p tsconfig.json
+@paperguard/shared:build: $ tsc -p tsconfig.json
+@paperguard/ui:build: cache miss, executing 8575b3f2380186e6
+@paperguard/ui:build: $ tsc -p tsconfig.json
+@paperguard/watermark:build: cache miss, executing cca159935da05b9d
+@paperguard/contracts:build: cache miss, executing a0c964eb6ae58030
+@paperguard/relay:build: cache miss, executing fc3255b3222f5b3e
+@paperguard/watermark:build: $ tsc -p tsconfig.json
+@paperguard/contracts:build: $ hardhat compile
+@paperguard/relay:build: $ tsc -p tsconfig.json
+@paperguard/contracts:build: Downloading compiler 0.8.24
+@paperguard/portal:build: cache miss, executing 516ad193e8a4500e
+@paperguard/exam-client:build: cache miss, executing 9e20a363b6fdd22a
+@paperguard/print-station:build: cache miss, executing d0886100eb02bc51
+@paperguard/print-station:build: $ tsc -p tsconfig.json --noEmit && vite build
+@paperguard/portal:build: $ tsc -p tsconfig.json --noEmit && vite build
+@paperguard/exam-client:build: $ tsc -p tsconfig.json --noEmit && vite build
+@paperguard/exam-client:build: [36mvite v6.4.6 [32mbuilding for production...[36m[39m
+@paperguard/exam-client:build: transforming...
+@paperguard/print-station:build: [36mvite v6.4.6 [32mbuilding for production...[36m[39m
+@paperguard/print-station:build: transforming...
+@paperguard/contracts:build: Generating typings for: 14 artifacts in dir: typechain-types for target: ethers-v6
+@paperguard/contracts:build: Successfully generated 40 typings!
+@paperguard/contracts:build: Compiled 14 Solidity files successfully (evm target: paris).
+@paperguard/contracts-sdk:build: cache miss, executing 3bdad4a3dada251e
+@paperguard/contracts-sdk:build: $ node scripts/sync-abis.mjs && tsc -p tsconfig.json
+@paperguard/print-station:build: [33m[plugin vite:resolve] Module "node:fs" has been externalized for browser compatibility, imported by "/fresh-repo/packages/crypto/dist/node-keystore.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.[39m
+@paperguard/print-station:build: [33m[plugin vite:resolve] Module "node:path" has been externalized for browser compatibility, imported by "/fresh-repo/packages/crypto/dist/node-keystore.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.[39m
+@paperguard/print-station:build: [33m[plugin vite:resolve] Module "node:readline/promises" has been externalized for browser compatibility, imported by "/fresh-repo/packages/crypto/dist/node-keystore.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.[39m
+@paperguard/portal:build: [36mvite v6.4.6 [32mbuilding for production...[36m[39m
+@paperguard/portal:build: transforming...
+@paperguard/exam-client:build: [32m✓[39m 2022 modules transformed.
+@paperguard/api:build: cache miss, executing 73e1a7e98d9c6805
+@paperguard/forensics:build: cache miss, executing 1e12e1f87c9e431f
+@paperguard/board-node:build: cache miss, executing 4dd74c1cee0a3906
+@paperguard/indexer:build: cache miss, executing aab056f08e4d66f3
+@paperguard/custodian-node:build: cache miss, executing 33e397dcbcbe5997
+@paperguard/centre-node:build: cache miss, executing 4a2737ca8d759e04
+@paperguard/board-node:build: $ tsc -p tsconfig.json
+@paperguard/forensics:build: $ tsc -p tsconfig.json
+@paperguard/custodian-node:build: $ tsc -p tsconfig.json
+@paperguard/api:build: $ prisma generate && tsc -p tsconfig.json
+@paperguard/indexer:build: $ tsc -p tsconfig.json
+@paperguard/centre-node:build: $ tsc -p tsconfig.json
+@paperguard/exam-client:build: rendering chunks...
+@paperguard/exam-client:build: computing gzip size...
+@paperguard/exam-client:build: [2mdist/[22m[32mindex.html                 [39m[1m[2m  0.48 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+@paperguard/exam-client:build: [2mdist/[22m[2massets/[22m[35mindex-D4c_SMAK.css  [39m[1m[2m 27.86 kB[22m[1m[22m[2m │ gzip:   6.00 kB[22m
+@paperguard/exam-client:build: [2mdist/[22m[2massets/[22m[36mindex-D7NMsd_C.js   [39m[1m[2m421.18 kB[22m[1m[22m[2m │ gzip: 132.05 kB[22m
+@paperguard/exam-client:build: [32m✓ built in 3.82s[39m
+@paperguard/api:build: Prisma schema loaded from prisma/schema.prisma
+@paperguard/api:build: 
+@paperguard/api:build: ✔ Generated Prisma Client (v6.19.3) to ./../../node_modules/.pnpm/@prisma+client@6.19.3_prisma@6.19.3_magicast@0.3.5_typescript@5.9.3__typescript@5.9.3/node_modules/@prisma/client in 273ms
+@paperguard/api:build: 
+@paperguard/api:build: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+@paperguard/api:build: 
+@paperguard/api:build: Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+@paperguard/api:build: 
+@paperguard/print-station:build: [32m✓[39m 2386 modules transformed.
+@paperguard/print-station:build: rendering chunks...
+@paperguard/print-station:build: computing gzip size...
+@paperguard/print-station:build: [33m
+@paperguard/print-station:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@paperguard/print-station:build: - Using dynamic import() to code-split the application
+@paperguard/print-station:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@paperguard/print-station:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+@paperguard/print-station:build: [2mdist/[22m[32mindex.html                 [39m[1m[2m  0.48 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+@paperguard/print-station:build: [2mdist/[22m[2massets/[22m[35mindex-CVqmnxSL.css  [39m[1m[2m 26.94 kB[22m[1m[22m[2m │ gzip:   5.81 kB[22m
+@paperguard/print-station:build: [2mdist/[22m[2massets/[22m[36mindex-BnMJuhPE.js   [39m[1m[33m917.90 kB[39m[22m[2m │ gzip: 334.31 kB[22m
+@paperguard/print-station:build: [32m✓ built in -85872ms[39m
+@paperguard/portal:build: [32m✓[39m 2106 modules transformed.
+@paperguard/portal:build: rendering chunks...
+@paperguard/portal:build: computing gzip size...
+@paperguard/portal:build: [2mdist/[22m[32mindex.html                 [39m[1m[2m  0.83 kB[22m[1m[22m[2m │ gzip:   0.47 kB[22m
+@paperguard/portal:build: [2mdist/[22m[2massets/[22m[35mindex-CiwytlUP.css  [39m[1m[2m 32.93 kB[22m[1m[22m[2m │ gzip:   6.56 kB[22m
+@paperguard/portal:build: [2mdist/[22m[2massets/[22m[36mindex-C1zpavHE.js   [39m[1m[33m708.47 kB[39m[22m[2m │ gzip: 206.27 kB[22m
+@paperguard/portal:build: [33m
+@paperguard/portal:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@paperguard/portal:build: - Using dynamic import() to code-split the application
+@paperguard/portal:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@paperguard/portal:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+@paperguard/portal:build: [32m✓ built in 6.32s[39m
+@paperguard/integration-tests:build: cache miss, executing 5c3a33644367fd70
+@paperguard/integration-tests:build: $ tsc -p tsconfig.json --noEmit
+
+ Tasks:    17 successful, 17 total
+Cached:    0 cached, 17 total
+  Time:    -974ms 
+
+ WARNING  no output files found for task @paperguard/integration-tests#build. Please check your `outputs` key in `turbo.json`
+$ turbo run typecheck
+
+   • Packages in scope: @paperguard/api, @paperguard/board-node, @paperguard/centre-node, @paperguard/contracts, @paperguard/contracts-sdk, @paperguard/crypto, @paperguard/custodian-node, @paperguard/exam-client, @paperguard/forensics, @paperguard/indexer, @paperguard/integration-tests, @paperguard/portal, @paperguard/print-station, @paperguard/relay, @paperguard/shared, @paperguard/ui, @paperguard/watermark
+   • Running typecheck in 17 packages
+   • Remote caching disabled
+
+@paperguard/crypto:typecheck: cache miss, executing d1f9f54c21e4426d
+@paperguard/shared:typecheck: cache miss, executing 022bd75496b9e552
+@paperguard/crypto:build: cache hit, replaying logs 79bd081d97b311fe
+@paperguard/crypto:build: $ tsc -p tsconfig.json
+@paperguard/shared:build: cache hit, replaying logs e7f8fc49f28ba8b5
+@paperguard/shared:build: $ tsc -p tsconfig.json
+@paperguard/watermark:typecheck: cache miss, executing b3ec8a4f3ddee859
+@paperguard/ui:typecheck: cache miss, executing f2f79c15ceaaa718
+@paperguard/relay:typecheck: cache miss, executing 9b9760cb300c8fdf
+@paperguard/watermark:build: cache hit, replaying logs cca159935da05b9d
+@paperguard/watermark:build: $ tsc -p tsconfig.json
+@paperguard/relay:build: cache hit, replaying logs fc3255b3222f5b3e
+@paperguard/relay:build: $ tsc -p tsconfig.json
+@paperguard/ui:build: cache hit, replaying logs 8575b3f2380186e6
+@paperguard/ui:build: $ tsc -p tsconfig.json
+@paperguard/contracts:typecheck: cache miss, executing 192d1bfe2e409f09
+@paperguard/contracts:build: cache hit, replaying logs a0c964eb6ae58030
+@paperguard/contracts:build: $ hardhat compile
+@paperguard/contracts:build: Downloading compiler 0.8.24
+@paperguard/contracts:build: Generating typings for: 14 artifacts in dir: typechain-types for target: ethers-v6
+@paperguard/contracts:build: Successfully generated 40 typings!
+@paperguard/contracts:build: Compiled 14 Solidity files successfully (evm target: paris).
+@paperguard/contracts-sdk:typecheck: cache miss, executing ffc77c09cd696284
+@paperguard/portal:typecheck: cache miss, executing 4504dc6b01a3fd8b
+@paperguard/exam-client:typecheck: cache miss, executing b92bd4a50b678710
+@paperguard/contracts-sdk:build: cache hit, replaying logs 3bdad4a3dada251e
+@paperguard/contracts-sdk:build: $ node scripts/sync-abis.mjs && tsc -p tsconfig.json
+@paperguard/print-station:typecheck: cache miss, executing 20b48d7cee2744ff
+@paperguard/ui:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/relay:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/crypto:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/contracts:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/shared:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/contracts-sdk:typecheck: $ node scripts/sync-abis.mjs && tsc -p tsconfig.json --noEmit
+@paperguard/portal:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/print-station:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/watermark:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/exam-client:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/custodian-node:typecheck: cache miss, executing b61e7f351ed58214
+@paperguard/custodian-node:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/api:build: cache hit, replaying logs 73e1a7e98d9c6805
+@paperguard/api:build: $ prisma generate && tsc -p tsconfig.json
+@paperguard/api:build: Prisma schema loaded from prisma/schema.prisma
+@paperguard/api:build: 
+@paperguard/api:build: ✔ Generated Prisma Client (v6.19.3) to ./../../node_modules/.pnpm/@prisma+client@6.19.3_prisma@6.19.3_magicast@0.3.5_typescript@5.9.3__typescript@5.9.3/node_modules/@prisma/client in 273ms
+@paperguard/api:build: 
+@paperguard/api:build: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+@paperguard/api:build: 
+@paperguard/api:build: Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+@paperguard/api:build: 
+@paperguard/board-node:build: cache hit, replaying logs 4dd74c1cee0a3906
+@paperguard/board-node:build: $ tsc -p tsconfig.json
+@paperguard/centre-node:build: cache hit, replaying logs 4a2737ca8d759e04
+@paperguard/centre-node:build: $ tsc -p tsconfig.json
+@paperguard/custodian-node:build: cache hit, replaying logs 33e397dcbcbe5997
+@paperguard/custodian-node:build: $ tsc -p tsconfig.json
+@paperguard/forensics:build: cache hit, replaying logs 1e12e1f87c9e431f
+@paperguard/forensics:build: $ tsc -p tsconfig.json
+@paperguard/indexer:build: cache hit, replaying logs aab056f08e4d66f3
+@paperguard/indexer:build: $ tsc -p tsconfig.json
+@paperguard/forensics:typecheck: cache miss, executing d546b4fa652e11d5
+@paperguard/forensics:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/api:typecheck: cache miss, executing 103173ef2081d6ca
+@paperguard/centre-node:typecheck: cache miss, executing 76e3706d1dd99d3e
+@paperguard/api:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/centre-node:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/indexer:typecheck: cache miss, executing 44e73b6047de10bb
+@paperguard/board-node:typecheck: cache miss, executing 9eb7eec21dcd9eda
+@paperguard/indexer:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/board-node:typecheck: $ tsc -p tsconfig.json --noEmit
+@paperguard/integration-tests:typecheck: cache miss, executing 290901596d28a914
+@paperguard/integration-tests:typecheck: $ tsc -p tsconfig.json --noEmit
+
+ Tasks:    30 successful, 30 total
+Cached:    13 cached, 30 total
+  Time:    10.664s 
+
+$ turbo run test --force
+
+   • Packages in scope: @paperguard/api, @paperguard/board-node, @paperguard/centre-node, @paperguard/contracts, @paperguard/contracts-sdk, @paperguard/crypto, @paperguard/custodian-node, @paperguard/exam-client, @paperguard/forensics, @paperguard/indexer, @paperguard/integration-tests, @paperguard/portal, @paperguard/print-station, @paperguard/relay, @paperguard/shared, @paperguard/ui, @paperguard/watermark
+   • Running test in 17 packages
+   • Remote caching disabled
+
+@paperguard/crypto:test: cache bypass, force executing 14507c1f34f77b8f
+@paperguard/crypto:build: cache bypass, force executing 79bd081d97b311fe
+@paperguard/shared:build: cache bypass, force executing e7f8fc49f28ba8b5
+@paperguard/shared:test: cache bypass, force executing 68a51cdd34463f52
+@paperguard/shared:test: $ vitest run
+@paperguard/crypto:build: $ tsc -p tsconfig.json
+@paperguard/shared:build: $ tsc -p tsconfig.json
+@paperguard/crypto:test: $ vitest run
+@paperguard/shared:test: 
+@paperguard/crypto:test: 
+@paperguard/crypto:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/packages/crypto[39m
+@paperguard/shared:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/packages/shared[39m
+@paperguard/shared:test: 
+@paperguard/crypto:test: 
+@paperguard/shared:test:  [32m✓[39m src/__tests__/shared.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+@paperguard/shared:test: 
+@paperguard/shared:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/shared:test: [2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@paperguard/shared:test: [2m   Start at [22m 10:29:36
+@paperguard/shared:test: [2m   Duration [22m 792ms[2m (transform 210ms, setup 0ms, collect 90ms, tests 5ms, environment 0ms, prepare 359ms)[22m
+@paperguard/shared:test: 
+@paperguard/ui:test: cache bypass, force executing f31d4849e2ea70d7
+@paperguard/ui:build: cache bypass, force executing 8575b3f2380186e6
+@paperguard/ui:test: $ vitest run
+@paperguard/ui:build: $ tsc -p tsconfig.json
+@paperguard/ui:test: 
+@paperguard/ui:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/packages/ui[39m
+@paperguard/ui:test: 
+@paperguard/contracts:test: cache bypass, force executing bb653451d44a76d6
+@paperguard/relay:build: cache bypass, force executing fc3255b3222f5b3e
+@paperguard/relay:test: cache bypass, force executing 0d5d2ed4ea0e9a1f
+@paperguard/watermark:build: cache bypass, force executing cca159935da05b9d
+@paperguard/watermark:test: cache bypass, force executing 34fd1f681bc57a74
+@paperguard/contracts:build: cache bypass, force executing a0c964eb6ae58030
+@paperguard/relay:build: $ tsc -p tsconfig.json
+@paperguard/watermark:test: $ vitest run
+@paperguard/relay:test: $ vitest run
+@paperguard/watermark:build: $ tsc -p tsconfig.json
+@paperguard/contracts:test: $ hardhat test
+@paperguard/contracts:build: $ hardhat compile
+@paperguard/relay:test: 
+@paperguard/relay:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/services/relay[39m
+@paperguard/relay:test: 
+@paperguard/watermark:test: 
+@paperguard/watermark:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/packages/watermark[39m
+@paperguard/watermark:test: 
+@paperguard/contracts:build: Nothing to compile
+@paperguard/contracts:build: No need to generate any newer typings.
+@paperguard/contracts-sdk:build: cache bypass, force executing 3bdad4a3dada251e
+@paperguard/contracts-sdk:test: cache bypass, force executing b7f875a95bbda5fc
+@paperguard/contracts-sdk:build: $ node scripts/sync-abis.mjs && tsc -p tsconfig.json
+@paperguard/contracts-sdk:test: $ vitest run
+@paperguard/relay:test:  [32m✓[39m src/__tests__/relay.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 327[2mms[22m[39m
+@paperguard/relay:test:    [33m[2m✓[22m[39m services/relay[2m > [22mstores blobs by verified SHA-256 hash and isolates mailboxes by recipient & filter [33m 321[2mms[22m[39m
+@paperguard/contracts:test: 
+@paperguard/contracts:test: 
+@paperguard/contracts:test:   MerkleVerifier (JS <-> OpenZeppelin MerkleProof)
+@paperguard/relay:test: 
+@paperguard/relay:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/relay:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/relay:test: [2m   Start at [22m 10:31:12
+@paperguard/relay:test: [2m   Duration [22m 2.85s[2m (transform 376ms, setup 0ms, collect 1.16s, tests 327ms, environment 0ms, prepare 312ms)[22m
+@paperguard/relay:test: 
+@paperguard/ui:test:  [32m✓[39m src/__tests__/ui.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 818[2mms[22m[39m
+@paperguard/ui:test:    [33m[2m✓[22m[39m packages/ui design system[2m > [22msupports Tabs, Dialog, Toast, CommandPalette, CodeHash, Timeline, Heatmap, ProgressRing, LiveFeed, Skeleton, EmptyState, HoldToConfirmButton [33m 318[2mms[22m[39m
+@paperguard/ui:test: 
+@paperguard/ui:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/ui:test: [2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+@paperguard/ui:test: [2m   Start at [22m 10:31:11
+@paperguard/ui:test: [2m   Duration [22m 4.82s[2m (transform 514ms, setup 1.31s, collect 1.14s, tests 818ms, environment 901ms, prepare 172ms)[22m
+@paperguard/ui:test: 
+@paperguard/contracts-sdk:test: 
+@paperguard/contracts-sdk:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/packages/contracts-sdk[39m
+@paperguard/contracts-sdk:test: 
+@paperguard/crypto:test:  [32m✓[39m src/__tests__/properties.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 6823[2mms[22m[39m
+@paperguard/crypto:test:    [33m[2m✓[22m[39m packages/crypto fast-check properties[2m > [22mFeldman VSS reconstructs arbitrary BN254 scalars and 32-byte keys from any t-subset [33m 6475[2mms[22m[39m
+@paperguard/crypto:test:  [32m✓[39m src/__tests__/crypto.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 6930[2mms[22m[39m
+@paperguard/crypto:test:    [33m[2m✓[22m[39m packages/crypto primitives[2m > [22mPassword keystore enforces >=600k PBKDF2 iterations and scrypt, and detects tampering [33m 638[2mms[22m[39m
+@paperguard/crypto:test:    [33m[2m✓[22m[39m packages/crypto primitives[2m > [22mFeldman VSS over BN254: every t-subset reconstructs, verifies, and rejects bad shares [33m 553[2mms[22m[39m
+@paperguard/crypto:test:    [33m[2m✓[22m[39m packages/crypto primitives[2m > [22mFeldman VSS t-1 shares reveal nothing about the secret (algebraic & statistical test) [33m 5641[2mms[22m[39m
+@paperguard/crypto:test: 
+@paperguard/crypto:test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@paperguard/crypto:test: [2m      Tests [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+@paperguard/crypto:test: [2m   Start at [22m 10:29:36
+@paperguard/crypto:test: [2m   Duration [22m 8.23s[2m (transform 235ms, setup 0ms, collect 1.14s, tests 13.75s, environment 1ms, prepare 481ms)[22m
+@paperguard/crypto:test: 
+@paperguard/contracts:test:     ✔ verifies JS StandardMerkleTree proofs on-chain via OpenZeppelin MerkleProof for even and odd leaf counts (2131ms)
+@paperguard/contracts:test:     ✔ verifies JS CommitmentMerkleTree proofs on-chain for (centre, section) commitments (140ms)
+@paperguard/contracts:test: 
+@paperguard/contracts:test:   PaperGuard Randomized Invariant Suite (550 actions)
+@paperguard/contracts:test:     [Invariant] Running 550 randomized actions with seed=0x50473236
+@paperguard/contracts-sdk:test:  [32m✓[39m src/__tests__/sdk.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 10[2mms[22m[39m
+@paperguard/contracts-sdk:test: 
+@paperguard/contracts-sdk:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/contracts-sdk:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/contracts-sdk:test: [2m   Start at [22m 10:31:16
+@paperguard/contracts-sdk:test: [2m   Duration [22m 1.49s[2m (transform 291ms, setup 0ms, collect 589ms, tests 10ms, environment 1ms, prepare 257ms)[22m
+@paperguard/contracts-sdk:test: 
+@paperguard/print-station:test: cache bypass, force executing c3853d17c3ef55c8
+@paperguard/exam-client:test: cache bypass, force executing 3c4528dd8244ee52
+@paperguard/portal:test: cache bypass, force executing 95759b651944b469
+@paperguard/print-station:test: $ vitest run
+@paperguard/exam-client:test: $ vitest run
+@paperguard/portal:test: $ vitest run
+@paperguard/watermark:test:  [32m✓[39m src/__tests__/watermark.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 3521[2mms[22m[39m
+@paperguard/watermark:test:    [33m[2m✓[22m[39m packages/watermark[2m > [22m100 centres produce 100 distinct variants with verified answer keys and allowlist-only synonym swaps [33m 1596[2mms[22m[39m
+@paperguard/watermark:test:    [33m[2m✓[22m[39m packages/watermark[2m > [22mtraces synonym_normalised + order-shuffled leaks reliably via multi-bit content-level marks [33m 1439[2mms[22m[39m
+@paperguard/watermark:test: 
+@paperguard/watermark:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/watermark:test: [2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+@paperguard/watermark:test: [2m   Start at [22m 10:31:12
+@paperguard/watermark:test: [2m   Duration [22m 6.16s[2m (transform 524ms, setup 0ms, collect 1.34s, tests 3.52s, environment 0ms, prepare 626ms)[22m
+@paperguard/watermark:test: 
+@paperguard/forensics:test: cache bypass, force executing 71aeab480c2ce74c
+@paperguard/api:build: cache bypass, force executing 73e1a7e98d9c6805
+@paperguard/board-node:test: cache bypass, force executing d86866b9d13a71a5
+@paperguard/custodian-node:test: cache bypass, force executing 1cc933d66833d80e
+@paperguard/api:test: cache bypass, force executing d1c499807190ef16
+@paperguard/print-station:test: 
+@paperguard/print-station:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/apps/print-station[39m
+@paperguard/print-station:test: 
+@paperguard/portal:test: 
+@paperguard/portal:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/apps/portal[39m
+@paperguard/portal:test: 
+@paperguard/exam-client:test: 
+@paperguard/exam-client:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/apps/exam-client[39m
+@paperguard/exam-client:test: 
+@paperguard/api:build: $ prisma generate && tsc -p tsconfig.json
+@paperguard/forensics:test: $ vitest run
+@paperguard/board-node:test: $ vitest run
+@paperguard/api:test: $ vitest run
+@paperguard/custodian-node:test: $ vitest run
+@paperguard/indexer:test: cache bypass, force executing a1ec7da0b345380f
+@paperguard/indexer:test: $ vitest run
+@paperguard/board-node:test: 
+@paperguard/board-node:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/services/board-node[39m
+@paperguard/board-node:test: 
+@paperguard/forensics:test: 
+@paperguard/forensics:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/services/forensics[39m
+@paperguard/forensics:test: 
+@paperguard/custodian-node:test: 
+@paperguard/custodian-node:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/services/custodian-node[39m
+@paperguard/custodian-node:test: 
+@paperguard/api:test: 
+@paperguard/api:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/services/api[39m
+@paperguard/api:test: 
+@paperguard/indexer:test: 
+@paperguard/indexer:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/services/indexer[39m
+@paperguard/indexer:test: 
+@paperguard/custodian-node:test:  [32m✓[39m src/__tests__/custodian.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 290[2mms[22m[39m
+@paperguard/custodian-node:test: 
+@paperguard/custodian-node:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/custodian-node:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/custodian-node:test: [2m   Start at [22m 10:31:20
+@paperguard/custodian-node:test: [2m   Duration [22m 18.42s[2m (transform 1.84s, setup 0ms, collect 925ms, tests 290ms, environment 1ms, prepare 5.31s)[22m
+@paperguard/custodian-node:test: 
+@paperguard/api:build: Prisma schema loaded from prisma/schema.prisma
+@paperguard/centre-node:test: cache bypass, force executing f97ac778f25c4259
+@paperguard/contracts:test:     ✔ maintains all safety invariants across 550 randomized actions with logged seed (23640ms)
+@paperguard/contracts:test: 
+@paperguard/contracts:test:   PaperGuard Protocol Contracts (n=5, t=3, 3 centres)
+@paperguard/contracts:test:     ✔ Happy path: full lifecycle Draft -> Locked -> WindowOpen -> Released -> Running -> Closed -> Audited + AuditLog (96ms)
+@paperguard/centre-node:test: $ vitest run
+@paperguard/contracts:test:     ✔ Reverts on every invalid timing, role, threshold, duplicate, and immutable-root violation (109ms)
+@paperguard/contracts:test:     ✔ Slashing: slashes approved-but-not-delivered and never-approved; spares compliant custodians (91ms)
+@paperguard/contracts:test:     ✔ Emergency abort requires 4 of 5 threshold and unlocks stake (65ms)
+@paperguard/contracts:test:     ✔ CustodyRegistry validates custodian limits, key rotation, and admin setters (54ms)
+@paperguard/contracts:test: 
+@paperguard/contracts:test: 
+@paperguard/contracts:test:   8 passing (26s)
+@paperguard/contracts:test: 
+@paperguard/centre-node:build: cache bypass, force executing 4a2737ca8d759e04
+@paperguard/centre-node:build: $ tsc -p tsconfig.json
+@paperguard/centre-node:test: 
+@paperguard/centre-node:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/services/centre-node[39m
+@paperguard/centre-node:test: 
+@paperguard/api:test:  [32m✓[39m src/__tests__/api.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 253[2mms[22m[39m
+@paperguard/api:test: 
+@paperguard/api:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/api:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/api:test: [2m   Start at [22m 10:31:20
+@paperguard/api:test: [2m   Duration [22m 22.64s[2m (transform 7.08s, setup 0ms, collect 418ms, tests 253ms, environment 0ms, prepare 7.83s)[22m
+@paperguard/api:test: 
+@paperguard/api:build: ┌─────────────────────────────────────────────────────────┐
+@paperguard/api:build: │  Update available 6.19.3 -> 8.0.0-rc.36                 │
+@paperguard/api:build: │                                                         │
+@paperguard/api:build: │  This is a major update - please follow the guide at    │
+@paperguard/api:build: │  https://pris.ly/d/major-version-upgrade                │
+@paperguard/api:build: │                                                         │
+@paperguard/api:build: │  Run the following to update                            │
+@paperguard/api:build: │    npm i --save-dev prisma@latest                       │
+@paperguard/api:build: │    npm i @prisma/client@latest                          │
+@paperguard/api:build: └─────────────────────────────────────────────────────────┘
+@paperguard/api:build: 
+@paperguard/api:build: ✔ Generated Prisma Client (v6.19.3) to ./../../node_modules/.pnpm/@prisma+client@6.19.3_prisma@6.19.3_magicast@0.3.5_typescript@5.9.3__typescript@5.9.3/node_modules/@prisma/client in 81ms
+@paperguard/api:build: 
+@paperguard/api:build: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+@paperguard/api:build: 
+@paperguard/api:build: Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+@paperguard/api:build: 
+@paperguard/board-node:build: cache bypass, force executing 4dd74c1cee0a3906
+@paperguard/board-node:build: $ tsc -p tsconfig.json
+@paperguard/board-node:test:  [32m✓[39m src/__tests__/board.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 301[2mms[22m[39m
+@paperguard/board-node:test:    [33m[2m✓[22m[39m services/board-node[2m > [22mpersists only public exam metadata and encrypted tracing references, and enforces keystore passphrase [33m 300[2mms[22m[39m
+@paperguard/board-node:test: 
+@paperguard/board-node:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/board-node:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/board-node:test: [2m   Start at [22m 10:31:20
+@paperguard/board-node:test: [2m   Duration [22m 23.77s[2m (transform 16.38s, setup 0ms, collect 16.53s, tests 301ms, environment 0ms, prepare 6.17s)[22m
+@paperguard/board-node:test: 
+@paperguard/indexer:test:  [32m✓[39m src/__tests__/indexer.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 6[2mms[22m[39m
+@paperguard/custodian-node:build: cache bypass, force executing 33e397dcbcbe5997
+@paperguard/indexer:test: 
+@paperguard/indexer:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/indexer:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/indexer:test: [2m   Start at [22m 10:31:21
+@paperguard/indexer:test: [2m   Duration [22m 23.25s[2m (transform 4.89s, setup 0ms, collect 1.57s, tests 6ms, environment 0ms, prepare 5.00s)[22m
+@paperguard/indexer:test: 
+@paperguard/custodian-node:build: $ tsc -p tsconfig.json
+@paperguard/forensics:build: cache bypass, force executing 1e12e1f87c9e431f
+@paperguard/forensics:build: $ tsc -p tsconfig.json
+@paperguard/indexer:build: cache bypass, force executing aab056f08e4d66f3
+@paperguard/indexer:build: $ tsc -p tsconfig.json
+@paperguard/integration-tests:test: cache bypass, force executing 610487fa47aa4dcf
+@paperguard/integration-tests:test: $ vitest run
+@paperguard/integration-tests:test: 
+@paperguard/integration-tests:test: [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90m/fresh-repo/tests[39m
+@paperguard/integration-tests:test: 
+@paperguard/forensics:test:  [32m✓[39m src/__tests__/forensics.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 3087[2mms[22m[39m
+@paperguard/forensics:test:    [33m[2m✓[22m[39m services/forensics framing & PDF extraction[2m > [22mextracts selectable text from PDF uploads and builds forensic report PDF bytes [33m 3060[2mms[22m[39m
+@paperguard/forensics:test: 
+@paperguard/forensics:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/forensics:test: [2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@paperguard/forensics:test: [2m   Start at [22m 10:31:20
+@paperguard/forensics:test: [2m   Duration [22m 32.51s[2m (transform 7.52s, setup 0ms, collect 17.43s, tests 3.09s, environment 0ms, prepare 11.11s)[22m
+@paperguard/forensics:test: 
+@paperguard/centre-node:test:  [32m✓[39m src/__tests__/centre.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 156[2mms[22m[39m
+@paperguard/centre-node:test: 
+@paperguard/centre-node:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/centre-node:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/centre-node:test: [2m   Start at [22m 10:31:42
+@paperguard/centre-node:test: [2m   Duration [22m 12.97s[2m (transform 307ms, setup 0ms, collect 11.66s, tests 156ms, environment 0ms, prepare 106ms)[22m
+@paperguard/centre-node:test: 
+@paperguard/portal:test:  [32m✓[39m src/__tests__/no-hardcoded.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+@paperguard/exam-client:test:  [32m✓[39m src/__tests__/exam-client.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 66[2mms[22m[39m
+@paperguard/exam-client:test: 
+@paperguard/exam-client:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/exam-client:test: [2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/exam-client:test: [2m   Start at [22m 10:31:19
+@paperguard/exam-client:test: [2m   Duration [22m 38.26s[2m (transform 1.56s, setup 18.87s, collect 2.45s, tests 66ms, environment 15.82s, prepare 436ms)[22m
+@paperguard/exam-client:test: 
+@paperguard/integration-tests:test: [90mstdout[2m | src/phase6-attacks.test.ts[2m > [22m[2mPhase 6 real-stack attack simulation matrix
+@paperguard/integration-tests:test: [22m[39mJsonRpcProvider failed to detect network and cannot start up; retry in 1s (perhaps the URL is wrong or the node is not started)
+@paperguard/integration-tests:test: 
+@paperguard/print-station:test:  [32m✓[39m src/__tests__/print-station.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 97[2mms[22m[39m
+@paperguard/print-station:test: 
+@paperguard/print-station:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@paperguard/print-station:test: [2m      Tests [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@paperguard/print-station:test: [2m   Start at [22m 10:31:19
+@paperguard/print-station:test: [2m   Duration [22m 38.68s[2m (transform 876ms, setup 19.38s, collect 2.82s, tests 97ms, environment 15.12s, prepare 527ms)[22m
+@paperguard/print-station:test: 
+@paperguard/portal:test:  [32m✓[39m src/__tests__/portal.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 502[2mms[22m[39m
+@paperguard/portal:test: 
+@paperguard/portal:test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+@paperguard/portal:test: [2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+@paperguard/portal:test: [2m   Start at [22m 10:31:19
+@paperguard/portal:test: [2m   Duration [22m 39.06s[2m (transform 10.94s, setup 56.88s, collect 902ms, tests 509ms, environment 16.28s, prepare 968ms)[22m
+@paperguard/portal:test: 
+@paperguard/integration-tests:test: [90mstdout[2m | src/phase6-attacks.test.ts[2m > [22m[2mPhase 6 real-stack attack simulation matrix
+@paperguard/integration-tests:test: [22m[39mJsonRpcProvider failed to detect network and cannot start up; retry in 1s (perhaps the URL is wrong or the node is not started)
+@paperguard/integration-tests:test: 
+@paperguard/integration-tests:test:  [32m✓[39m src/phase6-attacks.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 14641[2mms[22m[39m
+@paperguard/integration-tests:test:    [33m[2m✓[22m[39m Phase 6 real-stack attack simulation matrix[2m > [22mexecutes all 15 real-stack attack simulations cleanly and verifies every defence [33m 6828[2mms[22m[39m
+@paperguard/integration-tests:test: [90mstdout[2m | src/phase3-e2e.test.ts[2m > [22m[2mPhase 3 real-chain & multi-process security integration
+@paperguard/integration-tests:test: [22m[39mJsonRpcProvider failed to detect network and cannot start up; retry in 1s (perhaps the URL is wrong or the node is not started)
+@paperguard/integration-tests:test: 
+@paperguard/integration-tests:test:  [32m✓[39m src/phase3-e2e.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 13572[2mms[22m[39m
+@paperguard/integration-tests:test:    [33m[2m✓[22m[39m Phase 3 real-chain & multi-process security integration[2m > [22mruns end-to-end ceremony with 2 offline custodians, verifies disk/API/DB secret absence, isolation, tamper detection, auth & indexer restart [33m 6615[2mms[22m[39m
+@paperguard/integration-tests:test: [90mstdout[2m | src/phase5-replacement.test.ts[2m > [22m[2mPhase 5 replacement terminal threshold unlock verification
+@paperguard/integration-tests:test: [22m[39mJsonRpcProvider failed to detect network and cannot start up; retry in 1s (perhaps the URL is wrong or the node is not started)
+@paperguard/integration-tests:test: 
+@paperguard/integration-tests:test: [90mstdout[2m | src/phase5-replacement.test.ts[2m > [22m[2mPhase 5 replacement terminal threshold unlock verification
+@paperguard/integration-tests:test: [22m[39mJsonRpcProvider failed to detect network and cannot start up; retry in 1s (perhaps the URL is wrong or the node is not started)
+@paperguard/integration-tests:test: 
+@paperguard/integration-tests:test:  [32m✓[39m src/phase5-replacement.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 10539[2mms[22m[39m
+@paperguard/integration-tests:test:    [33m[2m✓[22m[39m Phase 5 replacement terminal threshold unlock verification[2m > [22mrequires threshold (3 of 5) custodians to redeliver before a replacement centre terminal can unlock & serve candidates [33m 3252[2mms[22m[39m
+@paperguard/integration-tests:test:  [32m✓[39m src/isolation.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 15[2mms[22m[39m
+@paperguard/integration-tests:test: 
+@paperguard/integration-tests:test: [2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+@paperguard/integration-tests:test: [2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+@paperguard/integration-tests:test: [2m   Start at [22m 10:31:48
+@paperguard/integration-tests:test: [2m   Duration [22m 49.67s[2m (transform 414ms, setup 0ms, collect 10.17s, tests 38.77s, environment 0ms, prepare 215ms)[22m
+@paperguard/integration-tests:test: 
+
+ Tasks:    30 successful, 30 total
+Cached:    0 cached, 30 total
+  Time:    3m1.824s 
+
+=== FRESH CLONE DOCKER VERIFICATION PASSED ===

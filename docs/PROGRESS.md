@@ -126,3 +126,18 @@ Measured via `node packages/watermark/dist/eval.js --trials=1000` (fresh 32-byte
   - `/explorer`: Indexed events table, chronological `<Timeline />`, and rolling `AuditLog` hash-chain `Verify` check (`solidityPackedKeccak256` recomputed against `AuditLog.accumulators`).
   - `/public/status`: Unauthenticated transparency view strictly exposing lifecycle state, quorum counts, timestamps, and public hashes/roots.
 - Updated [`docs/data-sources.md`](./data-sources.md) with `file:line` references for all Phase 5 surfaces and verified full Playwright E2E + `axe-core` WCAG AA audits + 1440px/390px screenshots across all screens.
+
+## Phase 6 — Attack Simulations, 1,000-Trial Tracing Evaluation, Benchmarks, End-to-End Demo & Documentation Audit
+
+- **Hardening & Attack Simulations (`tests/src/phase6-attacks.test.ts`, [`docs/attack-results.md`](./attack-results.md))**:
+  - Fixed Byzantine empty `flatCommitments` exception handling in `services/centre-node/src/index.ts`, enforced strict slot/share index matching and duplicate/replay share rejection accounting, and expanded `FORBIDDEN_SECRET_FIELDS` in `services/api/src/index.ts` (`decryptedPaper`, `decryptedSections`, `rawPaper`, `limbValues`, `tracingReference`).
+  - Added real-stack attack simulations covering 15 attack vectors, generating [`docs/attack-results.md`](./attack-results.md) (`15 / 15 PASS`).
+- **Tracing Evaluation (`packages/watermark`, [`docs/tracing-evaluation.md`](./tracing-evaluation.md))**:
+  - Added multi-bit orthogonal content-level marks (`contentCases`, `contentBitPositions`) and `synonym_normalised` evaluation across `100` centres × `1,000` trials per scenario (`node packages/watermark/dist/eval.js --trials=1000`), lifting `synonym_normalised` to `100.0%` Top-1 / `100.0%` flagged (`0.00%` FA) while documenting `colluders_3` as honest mathematical collusion degradation and stating camera/photo inputs are unsupported without OCR.
+- **Benchmarks & Charts (`scripts/run-benchmarks.mjs`, [`docs/benchmarks.md`](./benchmarks.md))**:
+  - Measured gas (`hardhat-gas-reporter`), 5.21 MB paper crypto timings, and Fastify+Postgres+Redis API latency, generating [`docs/gas-report.txt`](./gas-report.txt), [`docs/benchmarks.json`](./benchmarks.json), and 4 PNG charts in [`docs/charts/`](./charts/).
+- **End-to-End Demo (`scripts/demo-all.mjs`, [`docs/demo-script.md`](./demo-script.md))**:
+  - Added `pnpm demo:all` executing full online CBT and offline `pdf-lib` print flows across separate processes with real chain transactions, saving `47` TX hashes to [`docs/demo-tx-hashes.json`](./demo-tx-hashes.json).
+- **Documentation, Audit & Fresh-Clone Docker Verification**:
+  - Authored [`docs/architecture.md`](./architecture.md), [`docs/security-design.md`](./security-design.md), [`docs/threat-model.md`](./threat-model.md), [`docs/role-guides.md`](./role-guides.md), [`docs/slides-outline.md`](./slides-outline.md), [`docs/doc-audit.md`](./doc-audit.md), [`docs/report.md`](./report.md), [`docs/report.pdf`](./report.pdf), and [`docs/gap-check.md`](./gap-check.md).
+  - Verified clean-clone Docker execution (`lint`, `format:check`, `build`, `typecheck`, `pnpm test --force` — `30/30` Turbo tasks passing) in [`docs/fresh-clone-transcript.txt`](./fresh-clone-transcript.txt).
