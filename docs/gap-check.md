@@ -18,7 +18,7 @@ Every requirement across the build, UI workflow, strict allowlists, content-mark
 | **Honest Scope Disclosures** | **DONE** | Image/OCR tracing **unsupported** (`ocrSupported: false`), print layout/spacing marks **written but not machine-readable**, offline tracing works **only on text copies**, runs on **local Hardhat test chain (`31337`)** |
 | **Real-Stack Attack Simulations (`15` attacks)** | **DONE** | [`tests/src/phase6-attacks.test.ts`](../tests/src/phase6-attacks.test.ts), [`docs/attack-results.md`](./attack-results.md) (`15/15 PASS`) |
 | **WCAG AA Accessibility + Responsive + E2E Screenshots** | **DONE** | `@axe-core/playwright` (`0` violations) & Playwright screenshots in [`docs/screenshots/`](./screenshots/) |
-| **Fresh-Clone Proofs (Linux Docker + Windows Paths)** | **DONE** | [`docs/fresh-clone-transcript.txt`](./fresh-clone-transcript.txt), [`docs/windows-fresh-clone-proof.txt`](./windows-fresh-clone-proof.txt) (`with` and `without` parentheses), [`docs/e2e-operator-tx-hashes.json`](./e2e-operator-tx-hashes.json) |
+| **Fresh-Clone Proofs (Linux Docker + Windows Paths)** | **DONE** | [`docs/fresh-clone-transcript.txt`](./fresh-clone-transcript.txt), [`docs/windows-fresh-clone-proof.txt`](./windows-fresh-clone-proof.txt) (commit `6f8a8e0`, exit `0`, port-conflict check exit `1`, `with` and `without` parentheses), [`docs/e2e-operator-tx-hashes.json`](./e2e-operator-tx-hashes.json) |
 
 ---
 

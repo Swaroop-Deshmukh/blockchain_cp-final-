@@ -1,0 +1,226 @@
+﻿[2026-12-01T17:25:58] PaperGuard Windows 11 Dual-Path Fresh-Clone Proof
+[2026-12-01T17:25:58] Source Repo: C:\MY_DATA\blockchain_cp(final) | Commit: 6f8a8e0 | Node: v22.12.0 | pnpm: 12.11.2
+[2026-12-01T17:25:58] === START WITHOUT_PARENTHESES (C:\Users\swaro\AppData\Local\Temp\pg_noparens) ===
+[2026-12-01T17:25:58] [WITHOUT_PARENTHESES] git clone --no-hardlinks . C:\Users\swaro\AppData\Local\Temp\pg_noparens
+Cloning into 'C:\Users\swaro\AppData\Local\Temp\pg_noparens'...
+done.
+[2026-12-01T17:25:59] [WITHOUT_PARENTHESES] pnpm install --frozen-lockfile
+.../node_modules/@prisma/client postinstall: Done
+. prepare$ husky
+. prepare: Done
+
+devDependencies:
++ @eslint/js 9.39.5
++ @playwright/test 1.65.1
++ @types/node 22.20.7
++ eslint 9.39.5
++ eslint-config-prettier 10.1.9
++ eslint-plugin-react-hooks 5.2.0
++ globals 16.5.0
++ husky 9.1.7
++ prettier 3.10.1
++ turbo 2.11.13
++ typescript 5.9.3
++ typescript-eslint 8.74.0
++ vitest 3.2.7
+
+Done in 18.5s using pnpm v12.11.2
+[2026-12-01T17:26:18] [WITHOUT_PARENTHESES] pnpm build
+@paperguard/portal:build: computing gzip size...
+@paperguard/portal:build: [2mdist/[22m[32mindex.html                 [39m[1m[2m  0.84 kB[22m[1m[22m[2m │ gzip:   0.48 kB[22m
+@paperguard/portal:build: [2mdist/[22m[35massets/index-OQGN79dR.css  [39m[1m[2m 33.03 kB[22m[1m[22m[2m │ gzip:   6.59 kB[22m
+@paperguard/portal:build: [2mdist/[22m[36massets/index-BeNvsQjD.js   [39m[1m[33m723.71 kB[39m[22m[2m │ gzip: 209.71 kB[22m
+@paperguard/portal:build: [33m
+@paperguard/portal:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@paperguard/portal:build: - Using dynamic import() to code-split the application
+@paperguard/portal:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@paperguard/portal:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+@paperguard/portal:build: [32m✓ built in 7.41s[39m
+@paperguard/api:build: 
+@paperguard/api:build: ✔ Generated Prisma Client (v6.19.3) to .\..\..\node_modules\.pnpm\@prisma+client@6.19.3_prism_d64af47a59fcb41d9af9f9685cee22aa\node_modules\@prisma\client in 80ms
+@paperguard/api:build: 
+@paperguard/api:build: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+@paperguard/api:build: 
+@paperguard/api:build: Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+@paperguard/api:build: 
+@paperguard/integration-tests:build: cache miss, executing 7fde4999c019d467
+@paperguard/integration-tests:build: $ tsc -p tsconfig.json --noEmit
+
+ Tasks:    17 successful, 17 total
+Cached:    0 cached, 17 total
+  Time:    24.475s 
+
+ WARNING  no output files found for task @paperguard/integration-tests#build. Please check your `outputs` key in `turbo.json`
+[2026-12-01T17:26:43] [WITHOUT_PARENTHESES] pnpm start --check
+$ node scripts/dev-all.mjs --check
+[start] Starting PostgreSQL & Redis via docker compose...
+[start] postgres is ready
+[start] redis is ready
+[start] hardhat is ready
+[start] Contracts deployed & DB seeded (ExamRegistry=0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512)
+[indexer] [indexer] polling chain events -> Postgres & Redis
+[indexer] [indexer] health endpoint on http://127.0.0.1:4004/health
+[start] indexer is ready
+[exam-client]   [32m[1mVITE[22m v6.4.6[39m  [2mready in [0m[1m1157[22m[2m[0m ms[22m
+[exam-client]   [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5174[22m/[39m
+[print-station]   [32m[1mVITE[22m v6.4.6[39m  [2mready in [0m[1m1221[22m[2m[0m ms[22m
+[print-station]   [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5175[22m/[39m
+[portal]   [32m[1mVITE[22m v6.4.6[39m  [2mready in [0m[1m1254[22m[2m[0m ms[22m
+[portal]   [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5173[22m/[39m
+[relay] [relay] listening on http://127.0.0.1:4001 (dataDir=C:\Users\swaro\AppData\Local\Temp\pg_noparens\.paperguard-dev-data\relay)
+[start] relay is ready
+[start] exam-client is ready
+[start] portal is ready
+[custodian-2] [custodian-2] listening on http://127.0.0.1:4012 address=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 pub=0x06a0b77b97f733619bf90153b5589354effd4dd8d90d04a1119ce55e6c201775
+[start] print-station is ready
+[custodian-1] [custodian-1] listening on http://127.0.0.1:4011 address=0x90F79bf6EB2c4f870365E785982E1f101E93b906 pub=0xc801834b4156ff1396367424372963a3b348f29b5cafaa45acc85dac4313975f
+[custodian-3] [custodian-3] listening on http://127.0.0.1:4013 address=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc pub=0xb9ce3f0028bab64958dc5870d5de37856a80612461164cb84de4ea2e2959c417
+[custodian-4] [custodian-4] listening on http://127.0.0.1:4014 address=0x976EA74026E726554dB657fA54763abd0C3a0aa9 pub=0x80d8e9dc54bd22dbd269826e87208f6f313ef1f219abd58faf9bb7ba734dbb32
+[indexer] [indexer] indexed 35 events (blocks 0..26)
+[custodian-5] [custodian-5] listening on http://127.0.0.1:4015 address=0x14dC79964da2C08b23698B3D3cc7Ca32193d9955 pub=0x69a143363e449c80e2d69b2be11d57c3187cb3f68a7be2510e5c02f880f28d05
+[board] [board-node] listening on http://127.0.0.1:4002 address=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 pub=0xf3d85b216fa9d673e740c5e6446d6f7ee5ac5bc083460e8ffbd57174860d857e
+[centre-0] [centre-0] listening on http://127.0.0.1:4021 address=0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f pub=0x83866bb12682cbaa9ed914119dbb2a75979dcc7753db8261762ea8abccacc919
+[centre-2] [centre-2] listening on http://127.0.0.1:4023 address=0xBcd4042DE499D14e55001CcbB24a551F3b954096 pub=0xeab72768b92f9a3429ed8eee450dbfd55cd0f6541e5169e51ccc29f5d2d26a31
+[start] board is ready
+[start] custodian-1 is ready
+[start] custodian-3 is ready
+[start] custodian-4 is ready
+[start] custodian-5 is ready
+[start] custodian-2 is ready
+[start] centre-0 is ready
+[start] centre-2 is ready
+[centre-1] [centre-1] listening on http://127.0.0.1:4022 address=0xa0Ee7A142d267C1f36714E4a8F75612F20a79720 pub=0x803fccfbd0fc9ea0ce3200b6a1f43ee0352bdf790428205bad5d8358c8055050
+[start] centre-1 is ready
+[forensics] [forensics] listening on http://127.0.0.1:4003
+[api] [api] listening on http://127.0.0.1:4000
+[start] forensics is ready
+[start] api is ready
+[start] All PaperGuard services and web apps ready; smoke check passed.
+
+[start] Stopping all PaperGuard processes cleanly...
+[2026-12-01T17:27:04] [WITHOUT_PARENTHESES] Port-conflict test: occupying port 4001 and running pnpm start --check
+$ node scripts/dev-all.mjs --check
+[start] ERROR: Required PaperGuard ports are already in use:
+  - Port 4001 (relay) is held by PID 6820 (node.exe) -> "C:\Program Files\nodejs\node.exe" -e require('net').createServer().listen(4001,'127.0.0.1'); setInterval(()=>{}, 1000)
+[start] Stop the conflicting process(es) or run "docker compose stop" before running pnpm start.
+[ELIFECYCLE] Command failed with exit code 1.
+[2026-12-01T17:27:07] [WITHOUT_PARENTHESES] Port-conflict exit code: 1
+[2026-12-01T17:27:08] [WITHOUT_PARENTHESES] Playwright full-operator-flow.spec.ts
+[WebServer] $ vite --host 127.0.0.1 --port 5173 --strictPort
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\full-operator-flow.spec.ts:143:3 › Full 100%-UI Operator E2E Flow Against Real Services › executes System Status -> Board Wizard -> 3 Custodians -> Centre -> CBT -> Print -> Simulate Leak -> Forensics -> Explorer entirely via UI (29.5s)
+
+  1 passed (48.4s)
+[2026-12-01T17:27:57] === PASS WITHOUT_PARENTHESES ===
+[2026-12-01T17:28:10] [WITHOUT_PARENTHESES] Cleaned up C:\Users\swaro\AppData\Local\Temp\pg_noparens and its docker compose containers/volumes
+[2026-12-01T17:28:10] === START WITH_PARENTHESES (C:\Users\swaro\AppData\Local\Temp\pg(parens)) ===
+[2026-12-01T17:28:10] [WITH_PARENTHESES] git clone --no-hardlinks . C:\Users\swaro\AppData\Local\Temp\pg(parens)
+Cloning into 'C:\Users\swaro\AppData\Local\Temp\pg(parens)'...
+done.
+[2026-12-01T17:28:11] [WITH_PARENTHESES] pnpm install --frozen-lockfile
+.../node_modules/@prisma/client postinstall: Done
+. prepare$ husky
+. prepare: Done
+
+devDependencies:
++ @eslint/js 9.39.5
++ @playwright/test 1.65.1
++ @types/node 22.20.7
++ eslint 9.39.5
++ eslint-config-prettier 10.1.9
++ eslint-plugin-react-hooks 5.2.0
++ globals 16.5.0
++ husky 9.1.7
++ prettier 3.10.1
++ turbo 2.11.13
++ typescript 5.9.3
++ typescript-eslint 8.74.0
++ vitest 3.2.7
+
+Done in 21.4s using pnpm v12.11.2
+[2026-12-01T17:28:33] [WITH_PARENTHESES] pnpm build
+@paperguard/portal:build: computing gzip size...
+@paperguard/portal:build: [2mdist/[22m[32mindex.html                 [39m[1m[2m  0.84 kB[22m[1m[22m[2m │ gzip:   0.48 kB[22m
+@paperguard/portal:build: [2mdist/[22m[35massets/index-OQGN79dR.css  [39m[1m[2m 33.03 kB[22m[1m[22m[2m │ gzip:   6.59 kB[22m
+@paperguard/portal:build: [2mdist/[22m[36massets/index-BeNvsQjD.js   [39m[1m[33m723.71 kB[39m[22m[2m │ gzip: 209.71 kB[22m
+@paperguard/portal:build: [33m
+@paperguard/portal:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@paperguard/portal:build: - Using dynamic import() to code-split the application
+@paperguard/portal:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@paperguard/portal:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+@paperguard/portal:build: [32m✓ built in 7.43s[39m
+@paperguard/api:build: 
+@paperguard/api:build: ✔ Generated Prisma Client (v6.19.3) to .\..\..\node_modules\.pnpm\@prisma+client@6.19.3_prism_d64af47a59fcb41d9af9f9685cee22aa\node_modules\@prisma\client in 70ms
+@paperguard/api:build: 
+@paperguard/api:build: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+@paperguard/api:build: 
+@paperguard/api:build: Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+@paperguard/api:build: 
+@paperguard/integration-tests:build: cache miss, executing 7fde4999c019d467
+@paperguard/integration-tests:build: $ tsc -p tsconfig.json --noEmit
+
+ Tasks:    17 successful, 17 total
+Cached:    0 cached, 17 total
+  Time:    24.757s 
+
+ WARNING  no output files found for task @paperguard/integration-tests#build. Please check your `outputs` key in `turbo.json`
+[2026-12-01T17:28:58] [WITH_PARENTHESES] pnpm start --check
+$ node scripts/dev-all.mjs --check
+[start] Starting PostgreSQL & Redis via docker compose...
+[start] postgres is ready
+[start] redis is ready
+[start] hardhat is ready
+[start] Contracts deployed & DB seeded (ExamRegistry=0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512)
+[indexer] [indexer] polling chain events -> Postgres & Redis
+[indexer] [indexer] health endpoint on http://127.0.0.1:4004/health
+[start] indexer is ready
+[portal]   [32m[1mVITE[22m v6.4.6[39m  [2mready in [0m[1m1316[22m[2m[0m ms[22m
+[portal]   [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5173[22m/[39m
+[exam-client]   [32m[1mVITE[22m v6.4.6[39m  [2mready in [0m[1m1309[22m[2m[0m ms[22m
+[exam-client]   [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5174[22m/[39m
+[print-station]   [32m[1mVITE[22m v6.4.6[39m  [2mready in [0m[1m1364[22m[2m[0m ms[22m
+[print-station]   [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5175[22m/[39m
+[start] exam-client is ready
+[start] portal is ready
+[start] print-station is ready
+[custodian-2] [custodian-2] listening on http://127.0.0.1:4012 address=0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 pub=0x75c98b91a5110c687a7fdad44afe035ad66103da05fc9a6b7eee32a948b8ee63
+[custodian-3] [custodian-3] listening on http://127.0.0.1:4013 address=0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc pub=0x0df9903bc60dc37fa29757c46fdf8fbff3b5f9648f5094d7dfb6af85a7485023
+[custodian-4] [custodian-4] listening on http://127.0.0.1:4014 address=0x976EA74026E726554dB657fA54763abd0C3a0aa9 pub=0xb3dd3846e33cc02757fbab0e834ae009a85d64765e50101a2fa24d8cae0b5400
+[board] [board-node] listening on http://127.0.0.1:4002 address=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 pub=0x3a21176a942800a2f5a1f87156d347268da2d39e8e8d57e7527dca36ab4fd351
+[relay] [relay] listening on http://127.0.0.1:4001 (dataDir=C:\Users\swaro\AppData\Local\Temp\pg(parens)\.paperguard-dev-data\relay)
+[custodian-1] [custodian-1] listening on http://127.0.0.1:4011 address=0x90F79bf6EB2c4f870365E785982E1f101E93b906 pub=0xf2082a9fb6fe18b5115e354322a2e7876978d958a364e20977d9cb7ceb08f752
+[custodian-5] [custodian-5] listening on http://127.0.0.1:4015 address=0x14dC79964da2C08b23698B3D3cc7Ca32193d9955 pub=0xb0ca0730146c2fbca42a5721574a659729039bf6d2043ded464d1fa5739d353f
+[indexer] [indexer] indexed 35 events (blocks 0..26)
+[start] board is ready
+[start] custodian-1 is ready
+[start] custodian-3 is ready
+[start] custodian-2 is ready
+[start] relay is ready
+[start] custodian-4 is ready
+[start] custodian-5 is ready
+[centre-1] [centre-1] listening on http://127.0.0.1:4022 address=0xa0Ee7A142d267C1f36714E4a8F75612F20a79720 pub=0xabfd096321d6c373330149ae5a23ba67ca97f9d88c0f983355e557c25779c763
+[centre-2] [centre-2] listening on http://127.0.0.1:4023 address=0xBcd4042DE499D14e55001CcbB24a551F3b954096 pub=0x09450b2e4bd1935b8919158d6595c19b402c8efe662b6abd9e12ed404e100917
+[centre-0] [centre-0] listening on http://127.0.0.1:4021 address=0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f pub=0xe8a2ca5a383edc759c0d3670441ab2ae78a741ce2447bd21e79a3fc60a92716d
+[forensics] [forensics] listening on http://127.0.0.1:4003
+[start] centre-2 is ready
+[start] centre-1 is ready
+[start] centre-0 is ready
+[start] forensics is ready
+[api] [api] listening on http://127.0.0.1:4000
+[start] api is ready
+[start] All PaperGuard services and web apps ready; smoke check passed.
+
+[start] Stopping all PaperGuard processes cleanly...
+[2026-12-01T17:29:18] [WITH_PARENTHESES] Playwright full-operator-flow.spec.ts
+[WebServer] $ vite --host 127.0.0.1 --port 5173 --strictPort
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\full-operator-flow.spec.ts:143:3 › Full 100%-UI Operator E2E Flow Against Real Services › executes System Status -> Board Wizard -> 3 Custodians -> Centre -> CBT -> Print -> Simulate Leak -> Forensics -> Explorer entirely via UI (26.8s)
+
+  1 passed (45.8s)
+[2026-12-01T17:30:05] === PASS WITH_PARENTHESES ===
+[2026-12-01T17:30:18] [WITH_PARENTHESES] Cleaned up C:\Users\swaro\AppData\Local\Temp\pg(parens) and its docker compose containers/volumes
+[2026-12-01T17:30:18] ALL DUAL-PATH FRESH-CLONE CHECKS PASSED
