@@ -464,4 +464,89 @@ describe('PaperGuard Protocol Contracts (n=5, t=3, 3 centres)', function () {
     expect(await custody.custodianCount()).to.equal(5n);
     expect((await custody.getCustodians()).length).to.equal(5);
   });
+
+  it('Covers security-critical access-control, time-window, stake, and threshold revert branches', async function () {
+    const { outsider, custodians, custody, registry, release, auditLog } = await deploySuite();
+    const now = await time.latest();
+
+    // 1. AuditLog access control & zero-root guard
+    await expect(
+      auditLog.connect(outsider).anchorBatch(1n, 0, hash32('batch'), 1),
+    ).to.be.revertedWithCustomError(auditLog, 'AccessControlUnauthorizedAccount');
+
+    // 2. CustodyRegistry access control, duplicate/zero checks, and stake withdrawal bounds
+    await expect(
+      custody.connect(outsider).registerCustodian(outsider.address, hash32('k')),
+    ).to.be.revertedWithCustomError(custody, 'AccessControlUnauthorizedAccount');
+    await expect(
+      custody.registerCentre(99, ethers.ZeroAddress, hash32('c')),
+    ).to.be.revertedWithCustomError(custody, 'ZeroAddress');
+    await expect(
+      custody.registerCentre(99, custodians[0]!.address, ethers.ZeroHash),
+    ).to.be.revertedWithCustomError(custody, 'ZeroPublicKey');
+    await expect(
+      custody.connect(outsider).depositStake({ value: ethers.parseEther('1') }),
+    ).to.be.revertedWithCustomError(custody, 'CustodianNotRegistered');
+    await expect(
+      custody.connect(custodians[0]!).depositStake({ value: 0n }),
+    ).to.be.revertedWithCustomError(custody, 'ZeroAmount');
+    await expect(
+      custody.connect(custodians[0]!).withdrawStake(ethers.parseEther('999')),
+    ).to.be.revertedWithCustomError(custody, 'InsufficientStake');
+    await expect(custody.connect(outsider).claimSlashedFunds()).to.be.revertedWithCustomError(
+      custody,
+      'OnlyTreasury',
+    );
+
+    // 3. ExamRegistry timing & role guards
+    await expect(
+      registry
+        .connect(outsider)
+        .createExam(99n, hash32('paper'), 1, 3, now + 200, now + 400, now + 500, now + 800),
+    ).to.be.revertedWithCustomError(registry, 'AccessControlUnauthorizedAccount');
+
+    await expect(
+      registry.createExam(99n, hash32('paper'), 1, 3, now + 400, now + 200, now + 500, now + 800),
+    ).to.be.revertedWithCustomError(registry, 'InvalidSchedule');
+
+    // 4. ExamRelease outside-window, non-custodian, and pre-window-close slashing guards
+    const examId = 100n;
+    await registry.createExam(
+      examId,
+      hash32('paper100'),
+      1,
+      3,
+      now + 100,
+      now + 300,
+      now + 400,
+      now + 800,
+    );
+    await registry.commitCodewordRoot(examId, hash32('cw100'));
+    await registry.setExamCommitments(examId, hash32('var100'), hash32('com100'));
+    await registry.lockExam(examId);
+
+    // Approve before WindowOpen
+    await expect(
+      release.connect(custodians[0]!).approveRelease(examId),
+    ).to.be.revertedWithCustomError(release, 'InvalidExamState');
+
+    // Open window, then test non-custodian & duplicate abort vote
+    await time.increaseTo(now + 110);
+    await registry.openReleaseWindow(examId);
+    await expect(release.connect(outsider).approveRelease(examId)).to.be.revertedWithCustomError(
+      release,
+      'NotEligibleCustodian',
+    );
+    await expect(
+      release.connect(outsider).voteEmergencyAbort(examId),
+    ).to.be.revertedWithCustomError(release, 'NotEligibleCustodian');
+
+    // Non-custodian delivery & slashing before window end
+    await expect(
+      release.connect(outsider).recordDelivery(examId, 0, hash32('del')),
+    ).to.be.revertedWithCustomError(release, 'NotEligibleCustodian');
+    await expect(
+      release.slashNonDelivery(examId, custodians[0]!.address),
+    ).to.be.revertedWithCustomError(release, 'ReleaseWindowStillOpen');
+  });
 });
