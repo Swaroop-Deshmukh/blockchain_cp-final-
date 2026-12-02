@@ -85,7 +85,7 @@ Measured via `node packages/watermark/dist/eval.js --trials=1000` (fresh 32-byte
 ## Phase 3 — Multi-Process Nodes, Ciphertext Relay, API, Indexer & Security Verification
 
 **Status**: Complete  
-**Saved Transaction Hashes**: [`docs/phase3-tx-hashes.json`](./phase3-tx-hashes.json) (`48` real Hardhat tx hashes from the Phase 3 end-to-end run).
+**Saved Transaction Hashes**: `docs/phase3-tx-hashes.json` (`48` real Hardhat tx hashes from the Phase 3 end-to-end run).
 
 ### Implemented Packages & Services (Strict Process & Storage Isolation)
 - **`packages/contracts-sdk`**: Compiled ABIs, `deployProtocol`, `connectProtocol`, and `decodeContractError`.
@@ -113,7 +113,7 @@ Measured via `node packages/watermark/dist/eval.js --trials=1000` (fresh 32-byte
 - Added [docs/data-sources.md](docs/data-sources.md), portal no-hardcoded grep test (`no-hardcoded.test.ts`), Playwright 5-context (`board` + 3 `custodian` + `centre`) E2E flow (`phase4-flow.spec.ts`), CLI-refresh test, chain-stop error test, `axe-core` WCAG AA check, saved 39 real tx hashes to `docs/phase4-tx-hashes.json`, and captured 1440px/390px screenshots in `docs/screenshots/`.
 
 ## Phase 5 — Candidate CBT, Print Station, Forensics Lab, Admin, Chain Explorer & Public Status (Complete)
-- **Saved Transaction Hashes**: [`docs/phase5-tx-hashes.json`](./phase5-tx-hashes.json) (`47` real Hardhat tx hashes including `2` `AuditLog.BatchAnchored` events from Session & Print logs).
+- **Saved Transaction Hashes**: `docs/phase5-tx-hashes.json` (`47` real Hardhat tx hashes including `2` `AuditLog.BatchAnchored` events from Session & Print logs).
 - **Candidate Exam Client (`apps/exam-client`, served by `centre-node` at `:4021..4023/exam-client/` and Vite `:5174`)**:
   - `seatId + admitCode` login, explicit deterrence-only disclosure (context menu, copy/cut, selection disabled — noted as browser deterrence only), repeating diagonal per-seat SVG watermark overlay, section tabs, question palette (`unseen`/`visited`/`answered`/`flagged`), chain-time countdown, mark for review, clear response, auto-save, session resume across page refresh, submit confirmation Dialog, RAM auto-scoring against per-variant answer key, and `AuditLog` (`LOG_TYPE_SESSION=0`) batch anchoring.
   - Verified replacement centre terminal (`tests/src/phase5-replacement.test.ts`): registering a new X25519 key on-chain via `updateCentreKey` still rejects assembly with `2` custodian redeliveries (`need 3, got 2`) and unlocks candidate CBT login cleanly after `3` custodian redeliveries.
@@ -125,7 +125,7 @@ Measured via `node packages/watermark/dist/eval.js --trials=1000` (fresh 32-byte
   - `/admin`: Board SIWE or Staff+TOTP auth, centres directory, CSV candidate import with validation error report & duplicate seat conflict flagging, paginated/searchable/sortable/filterable roster, attendance marking, and QR + `pdf-lib` admit card PDFs.
   - `/explorer`: Indexed events table, chronological `<Timeline />`, and rolling `AuditLog` hash-chain `Verify` check (`solidityPackedKeccak256` recomputed against `AuditLog.accumulators`).
   - `/public/status`: Unauthenticated transparency view strictly exposing lifecycle state, quorum counts, timestamps, and public hashes/roots.
-- Updated [`docs/data-sources.md`](./data-sources.md) with `file:line` references for all Phase 5 surfaces and verified full Playwright E2E + `axe-core` WCAG AA audits + 1440px/390px screenshots across all screens.
+- Updated `docs/data-sources.md` with `file:line` references for all Phase 5 surfaces and verified full Playwright E2E + `axe-core` WCAG AA audits + 1440px/390px screenshots across all screens.
 
 ## Phase 6 — Attack Simulations, 1,000-Trial Tracing Evaluation, Benchmarks, End-to-End Demo & Documentation Audit
 
@@ -136,8 +136,59 @@ Measured via `node packages/watermark/dist/eval.js --trials=1000` (fresh 32-byte
   - Added multi-bit orthogonal content-level marks (`contentCases`, `contentBitPositions`) and `synonym_normalised` evaluation across `100` centres × `1,000` trials per scenario (`node packages/watermark/dist/eval.js --trials=1000`), lifting `synonym_normalised` to `100.0%` Top-1 / `100.0%` flagged (`0.00%` FA) while documenting `colluders_3` as honest mathematical collusion degradation and stating camera/photo inputs are unsupported without OCR.
 - **Benchmarks & Charts (`scripts/run-benchmarks.mjs`, [`docs/benchmarks.md`](./benchmarks.md))**:
   - Measured gas (`hardhat-gas-reporter`), 5.21 MB paper crypto timings, and Fastify+Postgres+Redis API latency, generating [`docs/gas-report.txt`](./gas-report.txt), [`docs/benchmarks.json`](./benchmarks.json), and 4 PNG charts in [`docs/charts/`](./charts/).
-- **End-to-End Demo (`scripts/demo-all.mjs`, [`docs/demo-script.md`](./demo-script.md))**:
-  - Added `pnpm demo:all` executing full online CBT and offline `pdf-lib` print flows across separate processes with real chain transactions, saving `47` TX hashes to [`docs/demo-tx-hashes.json`](./demo-tx-hashes.json).
+- **End-to-End Demo (`scripts/demo-all.mjs`, `docs/demo-script.md`)**:
+  - Added `pnpm demo:all` executing full online CBT and offline `pdf-lib` print flows across separate processes with real chain transactions, saving `47` TX hashes to `docs/demo-tx-hashes.json`.
 - **Documentation, Audit & Fresh-Clone Docker Verification**:
-  - Authored [`docs/architecture.md`](./architecture.md), [`docs/security-design.md`](./security-design.md), [`docs/threat-model.md`](./threat-model.md), [`docs/role-guides.md`](./role-guides.md), [`docs/slides-outline.md`](./slides-outline.md), [`docs/doc-audit.md`](./doc-audit.md), [`docs/report.md`](./report.md), [`docs/report.pdf`](./report.pdf), and [`docs/gap-check.md`](./gap-check.md).
-  - Verified clean-clone Docker execution (`lint`, `format:check`, `build`, `typecheck`, `pnpm test --force` — `30/30` Turbo tasks passing) in [`docs/fresh-clone-transcript.txt`](./fresh-clone-transcript.txt).
+  - Authored [`docs/architecture.md`](./architecture.md), [`docs/security-design.md`](./security-design.md), [`docs/threat-model.md`](./threat-model.md), `docs/role-guides.md`, `docs/slides-outline.md`, `docs/doc-audit.md`, [`docs/report.md`](./report.md), [`docs/report.pdf`](./report.pdf), and `docs/gap-check.md`.
+  - Verified clean-clone Docker execution (`lint`, `format:check`, `build`, `typecheck`, `pnpm test --force` — `30/30` Turbo tasks passing) in `docs/fresh-clone-transcript.txt`.
+
+## v2 Step 1 — Double-Lock + Opening Committee Cryptography (2026-12-01)
+
+Design: [`docs/design-v2-doublelock-bounty.md`](./design-v2-doublelock-bounty.md)
+
+- `packages/crypto/src/dkg.ts`: Pedersen joint-Feldman custodian key ceremony (BN254): group public key, per-custodian verification keys; no dealer ever holds the group secret.
+- `packages/crypto/src/threshold-elgamal.ts`: hashed ElGamal to the custodian group key; partial decryptions ("unlock pieces") with Chaum–Pedersen DLEQ proofs whose keccak256 challenge can be verified on-chain with the BN254 precompiles.
+- `packages/crypto/src/timelock.ts`: drand quicknet-format beacon (`bls-unchained-g1-rfc9380`) sign/verify + Boneh–Franklin time-lock encryption to a round. Verified against a **live drand quicknet signature**.
+- `packages/crypto/src/committee.ts`: centre Opening Committee: centre key = HKDF(observer secret ‖ 2-of-4 staff secret) ⇒ **3 of 5 officials with the Board Observer mandatory**; PIN-sealed scrypt key files; per-member signing keys for the on-chain opening record.
+- `packages/crypto/src/doublelock.ts`: paper key `K(c,s) = HKDF(officialsSecret ‖ timeSecret)`.
+- Tests (`doublelock.test.ts`, 17 new; package total 29 passing): all 10 custodian 3-subsets, 2-custodian failure, bad/replayed/tampered partials rejected, wrong-round and forged time keys rejected, tampered time-lock ciphertext detected, staff-without-observer and observer+1 rejected, foreign key files rejected, wrong PIN rejected, and a full exam-morning scenario where 3 colluding custodians before release time cannot open the paper.
+
+## v2 Steps 2–4 — Contracts, Services, Portal (2026-12-01)
+
+- **Contracts** (`contracts/contracts/v2/`): `Bn254`, `CustodianDkg`, `DoubleLockRegistry`, `UnlockDisputes`, `CentreOpening`, `QuorumLib`, `LeakBounty`. The v1 contracts are untouched. `evmVersion` is now set explicitly to `cancun`, which OpenZeppelin 5.6 needs for `mcopy`. 20/20 Hardhat tests pass (9 v1 + 11 v2).
+- **Services**: new `services/beacon-node` (:4005, drand-quicknet format, chain-clocked; `BEACON_MODE=drand` proxies the real network). Each existing service gains a `v2.ts` module:
+  - board: air-gapped sealing to public keys, manifest, `release-tracing` gated by a revealed report;
+  - custodian: key ceremony, signed unlock pieces to committee keys;
+  - centre: committee formation, offline cache, time key, 3-of-5 opening, fraud-proof submission;
+  - forensics: evidence key, seat-level attribution, typed data for browser signing;
+  - api: gas-paying public leak relay.
+  The relay gains `dkg_share`, `v2_unlock`, `leak_evidence` and a manifest index; the SDK gains `v2.ts` (shared formats, chain-verified manifest fetch).
+- **Integration**: `tests/src/v2-doublelock-e2e.test.ts` passes 10/10 on a live chain; see [`docs/attack-results-v2.md`](./attack-results-v2.md) (#16–#27).
+- **Portal**: Key Ceremony, Centre Opening (three locks), Report a Leak, Leak Bounty Board, and a wizard *Release mode* (default stays v1 until the v2 Playwright flow exists).
+- **Launcher**: `pnpm start` starts the beacon, runs the key ceremony, forms and approves committees (`scripts/v2-setup.mjs`), and prints PINs and key-file locations.
+- **Fixed along the way**:
+  - `NextStepGuidePanel.tsx` (from `aa061aa`) failed the portal typecheck: missing `ApiExamSummary` type, unknown badge tones, wrong field names.
+  - `decodeContractError` now surfaces node messages hidden behind ethers' "could not coalesce error".
+- **Completed 2026-12-02**:
+  - `pnpm start --check` with v2 passes: 19 services, the key ceremony over the custodians' HTTP APIs, and 3 committees approved. Fixed: the bootstrap imported `ethers` directly; it now comes from the SDK.
+  - Slither on v1 + v2 ([`docs/slither-v2.md`](./slither-v2.md)): 0 Medium. The 11 Medium findings from the first run were fixed. 1 High and 20 Low are reviewed as intentional.
+  - Playwright: new `apps/portal/e2e/v2-double-lock-flow.spec.ts`. It runs the whole v2 flow in the browser: wizard, custodians, Centre Opening with key files, anonymous report, in-browser auditor signatures, finalize and claim. The full suite passes 6/6.
+  - Setup-hook timeouts raised to 240 s, because the launcher now also deploys v2. `portal.spec.ts` failed once in four full-suite runs (chain badge stayed disconnected) and passes alone. It is pre-existing and intermittent.
+  - README: removed a stray UTF-16 line that made Git treat the file as binary. Docs now list 19 services and port 4005.
+
+## UI redesign — "Exam Integrity Network" (2026-12-02)
+
+Plan and rationale: [`docs/ui-plan.md`](./ui-plan.md). References: `admin.mp4` (light SaaS board, holographic card) and `centre.mp4` (dark HUD, 3D centrepiece).
+
+- **Two skins, chosen by workspace:**
+  - *Holographic HQ* (light) for Exam Board HQ and Public.
+  - *Control Room* (dark, cyan HUD, corner brackets) for Custodian Vaults, Examination Centre and Integrity Office.
+
+  The theme toggle stores a per-workspace override. Tokens live in `packages/ui/src/styles.css`.
+- **Shell:** new mortarboard-shield-chain logo; navigation grouped by real actor (5 workspaces, with icons); glass header; Integrity Shield mini card.
+- **HQ Dashboard (`/`):** exam pipeline board (6 on-chain states, quorum progress, custodian avatars, Double-lock pills), holographic Integrity Shield (countdown, bounty pool, bonded centres), KPI row, Examination centres strip (live health and deposits), Next Step, chain ledger as linked blocks, custodians.
+- **Centre Command (`/centre/opening`):** a control-room HUD around a **3D sealed-paper vault** (three.js / react-three-fiber, lazy-loaded, drag to rotate, static fallback without WebGL). It has three live lock rings: Board release (custodian beads), Time key (ticks fill toward release) and Opening Committee (Observer in violet). An iridescent hologram seal sits on the paper. Also: T-minus countdown with waveform, key-file slots, telemetry and session log.
+- **Public Verification (`/public/status`):** plain-language hero ("Is my exam paper safe?"), the three locks explained, a journey tracker per exam, labelled public fingerprints.
+- Every other page inherits the new skin through the shared tokens and components (Button pills, `pg-card`).
+- Tests: portal unit 5/5; Playwright 6/6 (axe WCAG AA in both skins, no 390 px overflow). Specs updated for the workspace-driven theme and the new styleguide labels.
+- Screenshots: `docs/screenshots/ui-*.png`.

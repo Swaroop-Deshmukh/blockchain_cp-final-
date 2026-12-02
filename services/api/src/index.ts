@@ -65,6 +65,8 @@ import { ApiStorage } from './storage.js';
 void AbiCoder;
 
 export * from './schemas.js';
+import { registerLeakRelayRoutes } from './v2-leaks.js';
+export { createLeakRelayApp, registerLeakRelayRoutes, type LeakRelayConfig } from './v2-leaks.js';
 
 export interface SessionInfo {
   userId: string;
@@ -80,6 +82,10 @@ export interface ApiServerConfig {
   deploymentsPath?: string;
   admitHmacSecret?: string;
   logsDir?: string;
+  /** v2 public leak-report relay */
+  relayUrl?: string;
+  forensicsUrl?: string;
+  relayerPrivateKeyHex?: string;
 }
 
 function readLogTail(logsDir: string, filename: string, maxLines = 30): string[] {
@@ -109,9 +115,23 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
   const admitHmacKey =
     config.admitHmacSecret ?? process.env.API_ADMIT_SECRET ?? bytesToHex(randomBytes(32));
 
-  const app = Fastify({ logger: false });
+  const app = Fastify({ logger: false, bodyLimit: 20 * 1024 * 1024 });
   await app.register(cors, { origin: true });
   await app.register(websocket);
+
+  {
+    const depPath = config.deploymentsPath ?? process.env.DEPLOYMENTS_PATH;
+    const rpc = config.rpcUrl ?? process.env.RPC_URL;
+    if (depPath && rpc) {
+      registerLeakRelayRoutes(app, {
+        rpcUrl: rpc,
+        deploymentsPath: depPath,
+        relayUrl: config.relayUrl ?? process.env.RELAY_URL ?? 'http://127.0.0.1:4001',
+        forensicsUrl: config.forensicsUrl ?? process.env.FORENSICS_URL ?? 'http://127.0.0.1:4003',
+        relayerPrivateKeyHex: config.relayerPrivateKeyHex ?? process.env.API_RELAYER_PRIVATE_KEY,
+      });
+    }
+  }
 
   // Strict schema validation errors map cleanly to HTTP 400 with allowlisted error payload
   app.setErrorHandler((err, _req, reply) => {
@@ -429,6 +449,14 @@ export async function createApiServer(config: ApiServerConfig): Promise<{
         4001,
         'http://127.0.0.1:4001/health',
         'relay.log',
+      ),
+      probeHttp(
+        'beacon',
+        'Time Beacon',
+        'Double-Lock Time Key (v2)',
+        4005,
+        'http://127.0.0.1:4005/health',
+        'beacon.log',
       ),
       probeHttp(
         'board',

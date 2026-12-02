@@ -25,9 +25,9 @@ function renderPortalAt(path = '/') {
 }
 
 describe('apps/portal shell & Phase 4 views', () => {
-  it('renders Mission Control without fake exam data, surfaces offline errors, and switches roles', async () => {
+  it('renders the HQ Dashboard without fake exam data, surfaces offline errors, and switches roles', async () => {
     renderPortalAt('/');
-    expect(screen.getByText('PaperGuard Mission Control')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Exam Board HQ/ })).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByTestId('api-error-banner')).toBeInTheDocument();
       expect(screen.getByText('No exams anchored on chain yet')).toBeInTheDocument();
@@ -54,8 +54,12 @@ describe('apps/portal shell & Phase 4 views', () => {
     renderPortalAt('/system');
     expect(screen.getByRole('heading', { name: /System Status/i })).toBeInTheDocument();
 
+    // /system belongs to HQ, which opens in the light skin; the toggle switches it to dark
+    const before = document.documentElement.getAttribute('data-theme');
     fireEvent.click(screen.getAllByTestId('theme-toggle')[0]!);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe(
+      before === 'light' ? 'dark' : 'light',
+    );
   });
 
   it('restricts DevControlsPanel strictly to chainId 31337', () => {
@@ -111,7 +115,7 @@ describe('apps/portal shell & Phase 4 views', () => {
 
   it('renders /styleguide with both Dark and Light showcase sections', () => {
     renderPortalAt('/styleguide');
-    expect(screen.getByText('Dark Surface (#0B0D0F / #12161A)')).toBeInTheDocument();
-    expect(screen.getByText('Light Surface (#FAF8F4)')).toBeInTheDocument();
+    expect(screen.getByText('Control Room Surface (#04070A / #081017)')).toBeInTheDocument();
+    expect(screen.getByText('Holographic HQ Surface (#EEF0F3)')).toBeInTheDocument();
   });
 });

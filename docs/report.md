@@ -77,6 +77,5 @@ Detailed tables in [`docs/benchmarks.md`](./benchmarks.md) and [`docs/gas-report
 
 ## 7. Gap Check & Reproducibility
 
-- Full Master Prompt feature-to-evidence, per-package test counts, coverage & gas table: [`docs/gap-check.md`](./gap-check.md).
-- One-command launcher (`pnpm start`) and full Web UI operator flow: [`README.md`](../README.md), [`docs/operator-guide.md`](./operator-guide.md), and [`docs/troubleshooting.md`](./troubleshooting.md).
-- Clean-clone Docker verification transcript: [`docs/fresh-clone-transcript.txt`](./fresh-clone-transcript.txt).
+- Setup, launcher and troubleshooting: [`docs/setup.md`](./setup.md); live walkthrough: [`docs/demo.md`](./demo.md); architecture: [`docs/architecture.md`](./architecture.md).
+- Test and attack evidence: [`docs/attack-results.md`](./attack-results.md), [`docs/attack-results-v2.md`](./attack-results-v2.md), [`docs/slither-v2.md`](./slither-v2.md). Each test run also writes fresh outputs to `test-output/`.

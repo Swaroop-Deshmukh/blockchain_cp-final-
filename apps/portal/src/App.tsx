@@ -1,15 +1,26 @@
 import * as React from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useSearchParams,
+} from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Role } from '@paperguard/shared';
 import { ToastProvider, type ChainStatus } from '@paperguard/ui';
 import { PortalShell } from './components/PortalShell.js';
-import { PORTAL_NAV_ITEMS as _portalNavItems } from './config/navigation.js';
+import { PORTAL_NAV_ITEMS as _portalNavItems, workspaceForPath } from './config/navigation.js';
 import { fetchEvents, fetchExams } from './lib/api.js';
 import { getApiWsUrl, mapContractStateToLifecycle } from './lib/config.js';
 import { AdminPage } from './pages/AdminPage.js';
 import { AppLaunchPage } from './pages/AppLaunchPage.js';
 import { CentreConsolePage } from './pages/CentreConsolePage.js';
+import { CentreOpeningPage } from './pages/CentreOpeningPage.js';
+import { KeyCeremonyPage } from './pages/KeyCeremonyPage.js';
+import { LeakBountyBoardPage } from './pages/LeakBountyBoardPage.js';
+import { LeakReportPage } from './pages/LeakReportPage.js';
 import { ChainExplorerPage } from './pages/ChainExplorerPage.js';
 import { CustodianConsolePage } from './pages/CustodianConsolePage.js';
 import { ExamSetupPage } from './pages/ExamSetupPage.js';
@@ -45,13 +56,24 @@ export function PortalRoutes() {
   >({});
   const [selectedExamId, setSelectedExamId] = React.useState<string | null>(null);
 
-  const [theme, setTheme] = React.useState<'dark' | 'light'>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem('pg-theme');
-      if (saved === 'light' || saved === 'dark') return saved;
-    }
-    return 'dark';
-  });
+  // Each workspace opens in its own skin (HQ/Public light, operations dark); the toggle stores a
+  // per-workspace override so a user's choice sticks where they made it.
+  const location = useLocation();
+  const workspace = workspaceForPath(location.pathname);
+  const [themeOverrides, setThemeOverrides] = React.useState<Record<string, 'dark' | 'light'>>(
+    () => {
+      if (typeof window === 'undefined') return {};
+      try {
+        return JSON.parse(window.localStorage.getItem('pg-theme-overrides') ?? '{}') as Record<
+          string,
+          'dark' | 'light'
+        >;
+      } catch {
+        return {};
+      }
+    },
+  );
+  const theme: 'dark' | 'light' = themeOverrides[workspace.id] ?? workspace.skin;
   const [chainStatus, setChainStatus] = React.useState<ChainStatus>({
     connected: false,
     blockNumber: null,
@@ -59,14 +81,21 @@ export function PortalRoutes() {
     blockTimestampSec: null,
   });
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    window.localStorage.setItem('pg-theme', theme);
   }, [theme]);
 
   const toggleTheme = React.useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+    setThemeOverrides((prev) => {
+      const current = prev[workspace.id] ?? workspace.skin;
+      const next = { ...prev, [workspace.id]: current === 'dark' ? 'light' : 'dark' } as Record<
+        string,
+        'dark' | 'light'
+      >;
+      window.localStorage.setItem('pg-theme-overrides', JSON.stringify(next));
+      return next;
+    });
+  }, [workspace.id, workspace.skin]);
 
   // Real indexed exams & chain events from API + Postgres Indexer
   const examsQuery = useQuery({
@@ -208,6 +237,13 @@ export function PortalRoutes() {
             />
           }
         />
+        <Route path="/v2/ceremony" element={<KeyCeremonyPage />} />
+        <Route
+          path="/centre/opening"
+          element={<CentreOpeningPage defaultExamId={selectedExamId} />}
+        />
+        <Route path="/leaks/report" element={<LeakReportPage />} />
+        <Route path="/leaks/board" element={<LeakBountyBoardPage />} />
         <Route path="/candidate/cbt" element={<AppLaunchPage mode="cbt" />} />
         <Route path="/print/station" element={<AppLaunchPage mode="print" />} />
         <Route path="/audit/forensics" element={<ForensicsPage activeExam={activeExam} />} />

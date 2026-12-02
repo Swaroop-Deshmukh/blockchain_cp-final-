@@ -1,56 +1,54 @@
-# PaperGuard
+# PaperGuard — Blockchain Exam Paper Protection
 
-**PaperGuard** is a **leak-resistant and leak-traceable** examination custody and forensics platform for both online (CBT) and offline (print) exams.
+PaperGuard stops exam papers from leaking early, and traces them if they leak anyway. It is built for offline (printed) exams and also supports computer-based tests.
 
-## Honest Scope & Capabilities
+**Three locks open a paper — all three are needed:**
 
-- **Local Test Chain**: Runs on a local Hardhat EVM node (`chainId 31337`), not a live public mainnet/testnet.
-- **No Image / Camera OCR**: Image uploads (`.png`, `.jpg`, etc.) are rejected in the UI, API, and CLI (`ocrSupported: false`). Offline tracing operates **only on text copies** (`.txt` leaks or selectable-text `.pdf` documents).
-- **Print Layout & Spacing Marks**: Deterministic per-seat margins, stem spacing, and option offsets are **written** into generated booklets via `pdf-lib`, **but are not machine-readable by the automated tracer in this build**.
-- **Equal Difficulty Preserved**: Content-level watermark substitutions are restricted by `ExamPaperSchema` strictly to non-numeric entity/material/unit tokens; changing any answer-affecting number or flipping `correctOptionId` is rejected.
+1. **The board declares release:** 3 of 5 independent custodians approve.
+2. **The release time arrives:** a public time key that nobody can produce early.
+3. **The Opening Committee is present at the centre:** the Board Observer plus 2 staff, each with their own key file.
 
----
+If a copy still leaks, invisible watermarks trace it to the centre or seat. The blockchain records _when_ it leaked, the responsible centre loses its security deposit, and the anonymous reporter is rewarded.
 
-## Run It (Windows 11 / Node 22)
+![Centre Command](docs/screenshots/ui-centre-command-open.png)
 
-### Prerequisites
+## Quick start
 
-1. **Windows 11**, **Node.js `22.x`**, **pnpm `12.x`** (`corepack enable`), **Git**, and **Docker Desktop** (running with Linux containers enabled).
-2. All 18 PaperGuard ports must be free before starting (`5433`, `6380`, `8545`, `4000–4004`, `4011–4015`, `4021–4023`, `5173–5175`). Note Docker Postgres uses `5433` and Docker Redis uses `6380` by default to avoid colliding with local database services on `5432`/`6379`.
-
-### Exact First-Run Commands (PowerShell)
-
-Works identically from standard paths or paths with parentheses such as `C:\MY_DATA\blockchain_cp(final)`:
+Requirements: **Node 22**, **pnpm** (`corepack enable`), **Docker Desktop** (running).
 
 ```powershell
-git clone <repo-url> paperguard
+git clone https://github.com/Swaroop-Deshmukh/blockchain_cp-final-.git paperguard
 cd paperguard
 pnpm install --frozen-lockfile
 pnpm build
-pnpm start
+pnpm demo:v2            # starts everything; wait for "SYSTEM READY"
 ```
 
-When `pnpm start` finishes bootstrapping (`chain`, contract deployment, Docker Postgres & Redis, relay, board node, 5 custodian nodes, 3 centre nodes, API, indexer, forensics, and the 3 web apps):
+Open **http://127.0.0.1:5173**. For a ready-made exam to open at the centre, run this in a second terminal:
 
-- It prints the full **URLs & Test Logins table** (Board Admin, Custodians 1–5 keystore passphrases, Centres 0–2 console passphrases & tokens, Auditor & Print Operator credentials + TOTP secret/code, and pre-seeded Candidate Exam `#202601` seats `SEAT-001`..`SEAT-012`).
-- Open the Operations Portal at **`http://127.0.0.1:5173`** and follow the one-page [Operator Guide](docs/operator-guide.md).
-- All per-service logs are saved to `logs/<service>.log` (and visible inside **System Status** at `http://127.0.0.1:5173/system`).
-- Press **`Ctrl+C`** in the terminal to stop all spawned node/Vite processes and Docker containers cleanly.
+```powershell
+pnpm demo:v2:stage
+```
 
-If a port is already occupied or Docker fails to start, see [docs/troubleshooting.md](docs/troubleshooting.md).
+Full instructions and troubleshooting: **[docs/setup.md](docs/setup.md)**.
 
----
+## Documentation
 
-## Key Documentation
+| Read this                                                                                                 | To learn                                                                  |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [docs/setup.md](docs/setup.md)                                                                            | How to install and run it on your laptop                                  |
+| [docs/architecture.md](docs/architecture.md)                                                              | Who does what, how an exam flows, components, contracts, where data lives |
+| [docs/demo.md](docs/demo.md)                                                                              | A 12-minute live demo, step by step                                       |
+| [docs/design-v2-doublelock-bounty.md](docs/design-v2-doublelock-bounty.md)                                | Why it is designed this way                                               |
+| [docs/security-design.md](docs/security-design.md) · [docs/threat-model.md](docs/threat-model.md)         | Security controls and adversaries                                         |
+| [docs/attack-results.md](docs/attack-results.md) · [docs/attack-results-v2.md](docs/attack-results-v2.md) | 27 attack simulations, all passing                                        |
 
-- **One-Page UI Walkthrough**: [docs/operator-guide.md](docs/operator-guide.md)
-- **Troubleshooting (Ports, Docker, Parenthesis Paths)**: [docs/troubleshooting.md](docs/troubleshooting.md)
-- **Architecture & Isolation**: [docs/architecture.md](docs/architecture.md)
-- **Smart Contracts**: [docs/contracts.md](docs/contracts.md)
-- **Security Design & Residual Risks**: [docs/security-design.md](docs/security-design.md)
-- **Threat Model**: [docs/threat-model.md](docs/threat-model.md)
-- **Tracing Evaluation (13,000 Trials)**: [docs/tracing-evaluation.md](docs/tracing-evaluation.md)
-- **Attack Simulations (`15 / 15 PASS`)**: [docs/attack-results.md](docs/attack-results.md)
-- **Benchmarks (Gas, 5.21 MB Crypto, API Latency)**: [docs/benchmarks.md](docs/benchmarks.md)
-- **Engineering Report**: [docs/report.md](docs/report.md) & [docs/report.pdf](docs/report.pdf)
-- **Gap Check & Test/Gas Proof**: [docs/gap-check.md](docs/gap-check.md)
+## Honest scope
+
+- Runs on a **local test blockchain** (Hardhat, chainId 31337), not a public network.
+- Leak tracing works on **text and text PDFs**; photos (OCR) are not supported yet.
+- Nobody can stop a legitimate holder from photographing a paper. PaperGuard makes such leaks **traceable** instead.
+
+## Tech
+
+Solidity 0.8.24 · Hardhat · TypeScript · Node 22 · React 19 + Vite · three.js · Fastify · Postgres · Redis · Docker. Cryptography: AES-256-GCM, X25519, BN254 threshold ElGamal with DLEQ proofs, distributed key generation, BLS12-381 time-lock (drand-compatible), Feldman VSS, Merkle trees.

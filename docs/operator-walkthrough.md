@@ -1,6 +1,6 @@
 # PaperGuard Operator Walkthrough (Exam `202601`, Locked -> Audited)
 
-This walkthrough starts immediately after `pnpm start` is running (all 18 services green) and **Exam `202601`** has been created and **Locked** via the Board Exam Wizard.
+This walkthrough starts immediately after `pnpm start` is running (all 19 services green) and **Exam `202601`** has been created and **Locked** via the Board Exam Wizard.
 
 > **Credentials & Passphrases:** `scripts/dev-all.mjs` generates fresh ephemeral passphrases per run and prints them in the `pnpm start` terminal banner:
 > - **Board Admin**: `BOARD_PASSPHRASE` (`pg-board-<hex>`)
@@ -36,8 +36,8 @@ When creating a new exam in **Exam Setup & Lock** (`/exams/setup`, Step 3):
 ### 1. Verify System Health
 - **URL / Sidebar**: `http://127.0.0.1:5173/system` (**System Status**)
 - **Role**: Any (`Board Admin`)
-- **Action**: Confirm all 18 rows show `healthy` (`200`).
-- **Expected**: Green `healthy` badges and port list (`4000–4004`, `4011–4015`, `4021–4023`, `5173–5175`, `5433`, `6380`, `8545`).
+- **Action**: Confirm all 19 rows show `healthy` (`200`).
+- **Expected**: Green `healthy` badges and port list (`4000–4005`, `4011–4015`, `4021–4023`, `5173–5175`, `5433`, `6380`, `8545`).
 - **Common failure**: A service shows `unreachable` -> check `logs/<service>.log` in the System Status log drawer.
 
 ### 2. Negative Check: Custodian Approval BEFORE Window Opens
@@ -118,5 +118,5 @@ When creating a new exam in **Exam Setup & Lock** (`/exams/setup`, Step 3):
 
 ## Terminal Usage Inventory
 
-- **Required terminal command**: `pnpm start` (one-time startup to launch all 18 services + print ephemeral passphrases and TOTP secrets).
+- **Required terminal command**: `pnpm start` (one-time startup to launch all 19 services + print ephemeral passphrases and TOTP secrets).
 - **Zero terminal commands required** for any operational step once `pnpm start` is running.

@@ -11,7 +11,7 @@ import { expect, test, type Page } from '@playwright/test';
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
-const screenshotsDir = path.join(repoRoot, 'docs', 'screenshots');
+const screenshotsDir = path.join(repoRoot, 'test-output', 'screenshots');
 const isWindows = process.platform === 'win32';
 
 const DEV_PASSPHRASES = {
@@ -663,7 +663,7 @@ test.describe('Phase 5 end-to-end: Admin, Candidate CBT, Print Station, Forensic
       const uniqueTxHashes = Array.from(new Set(evData.events.map((e) => e.txHash)));
       expect(uniqueTxHashes.length).toBeGreaterThanOrEqual(12);
       fs.writeFileSync(
-        path.join(repoRoot, 'docs', 'phase5-tx-hashes.json'),
+        path.join(repoRoot, 'test-output', 'phase5-tx-hashes.json'),
         JSON.stringify(
           {
             recordedAt: new Date().toISOString(),

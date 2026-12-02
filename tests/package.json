@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@paperguard/api": "workspace:*",
+    "@paperguard/beacon-node": "workspace:*",
     "@paperguard/board-node": "workspace:*",
     "@paperguard/centre-node": "workspace:*",
     "@paperguard/contracts": "workspace:*",

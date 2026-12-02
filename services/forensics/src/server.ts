@@ -22,6 +22,8 @@ const svc = await createForensicsService({
   boardUrl,
   addresses,
   auditorPrivateKeyHex: process.env.AUDITOR_EVM_PRIVATE_KEY as `0x${string}` | undefined,
+  relayUrl: process.env.RELAY_URL ?? 'http://127.0.0.1:4001',
+  evidencePassphrase: process.env.FORENSICS_EVIDENCE_PASSPHRASE,
 });
 
 await svc.app.listen({ host: '127.0.0.1', port });

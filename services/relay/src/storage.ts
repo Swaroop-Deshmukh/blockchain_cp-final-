@@ -2,6 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sha256, to0xHex } from '@paperguard/crypto';
 
+export const RELAY_MESSAGE_KINDS = [
+  'board_to_custodian',
+  'custodian_to_centre',
+  // v2: key-ceremony private shares between custodians
+  'dkg_share',
+  // v2: custodian unlock pieces to a centre's Opening Committee key
+  'v2_unlock',
+  // v2: leaked-paper evidence encrypted to the auditors
+  'leak_evidence',
+] as const;
+export type RelayMessageKind = (typeof RELAY_MESSAGE_KINDS)[number];
+
 export interface RelayMessage {
   id: string;
   recipientPubKeyHex: string;
@@ -9,7 +21,7 @@ export interface RelayMessage {
   examId: string;
   centreIndex: number;
   sectionIndex: number;
-  kind: 'board_to_custodian' | 'custodian_to_centre';
+  kind: RelayMessageKind;
   envelope: {
     ephemeralPublicKey: string;
     nonce: string;
@@ -23,6 +35,8 @@ export interface RelayMessage {
 interface RelayDbState {
   blobs: Record<string, { hash: string; ciphertextB64: string; createdAt: string }>;
   mailboxes: Record<string, RelayMessage[]>;
+  /** v2: examId -> blob hashes of published sealed-bundle manifests (verified by recipients against the chain). */
+  manifests?: Record<string, string[]>;
 }
 
 /**
@@ -92,6 +106,22 @@ export class RelayStorage {
       if (filter?.kind && m.kind !== filter.kind) return false;
       return true;
     });
+  }
+
+  /** Records that blob `hash` is a manifest for `examId`. The relay cannot vouch for it: clients verify on-chain. */
+  public addManifest(examId: string, hash: string): string[] {
+    if (!this.state.blobs[hash]) throw new Error(`Unknown blob ${hash}`);
+    const all = this.state.manifests ?? {};
+    const list = all[examId] ?? [];
+    if (!list.includes(hash)) list.push(hash);
+    all[examId] = list;
+    this.state.manifests = all;
+    this.flush();
+    return list;
+  }
+
+  public getManifests(examId: string): string[] {
+    return this.state.manifests?.[examId] ?? [];
   }
 
   public getStats(): { blobCount: number; messageCount: number } {

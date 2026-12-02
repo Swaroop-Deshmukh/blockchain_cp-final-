@@ -8,8 +8,12 @@ import {
   Wallet,
   connectProtocol,
   deployProtocol,
+  encryptKeystoreJson,
+  keccakId,
+  requireV2,
 } from '../packages/contracts-sdk/dist/index.js';
 import { loadOrCreateNodeKeystore } from '../packages/crypto/dist/index.js';
+import { initLocalBeacon } from '../services/beacon-node/dist/index.js';
 
 const requireFromHere = createRequire(import.meta.url);
 
@@ -48,24 +52,68 @@ export async function bootstrapLocalEnvironment(options) {
   const treasuryWallet = new Wallet(HARDHAT_ACCOUNTS[1], provider);
   const auditorWallet = new Wallet(HARDHAT_ACCOUNTS[2], provider);
 
+  // v2 independent officials: 3 forensic auditors + 3 Grievance Committee members.
+  // Each gets a standard encrypted Ethereum key file (keystore V3) that they unlock in THEIR OWN
+  // browser to sign; no server ever holds these keys.
+  if (fs.existsSync(options.dataRoot)) {
+    fs.rmSync(options.dataRoot, { recursive: true, force: true });
+  }
+  const officialsDir = path.join(options.dataRoot, 'officials');
+  fs.mkdirSync(officialsDir, { recursive: true });
+  const officialPassword = options.passphrases.officials ?? 'Official#2026!';
+  const makeOfficial = async (label) => {
+    const w = Wallet.createRandom();
+    const json = await encryptKeystoreJson(
+      { address: w.address, privateKey: w.privateKey },
+      officialPassword,
+      { scrypt: { N: 1 << 14 } },
+    );
+    const file = path.join(officialsDir, `${label}.keystore.json`);
+    fs.writeFileSync(file, json);
+    return { label, address: w.address, file };
+  };
+  const auditorsV2 = [];
+  const grievanceV2 = [];
+  for (let i = 1; i <= 3; i++) auditorsV2.push(await makeOfficial(`auditor-${i}`));
+  for (let i = 1; i <= 3; i++) grievanceV2.push(await makeOfficial(`grievance-${i}`));
+
   const deployed = await deployProtocol(boardWallet, {
     minStakeWei: 10n ** 18n,
     slashPenaltyWei: 5n * 10n ** 17n,
     treasury: treasuryWallet.address,
     auditor: auditorWallet.address,
     logger: await boardWallet.getAddress(),
+    v2: {
+      auditors: auditorsV2.map((a) => a.address),
+      grievanceCommittee: grievanceV2.map((g) => g.address),
+    },
   });
   log(`[bootstrap] Protocol deployed: ExamRegistry=${deployed.addresses.examRegistry}`);
+
+  // v2 time beacon: drand-quicknet format, clocked by the chain
+  const latest = await provider.getBlock('latest');
+  const beaconInfo = await initLocalBeacon({
+    dataDir: path.join(options.dataRoot, 'beacon'),
+    passphrase: options.passphrases.beacon,
+    genesisTime: Number(latest.timestamp) - 30,
+    period: 3,
+  });
+  deployed.addresses.beaconId = keccakId(beaconInfo.beaconId);
+  const v2Board = requireV2(connectProtocol(boardWallet, deployed.addresses));
+  await (
+    await v2Board.doubleLockRegistry.getFunction('registerBeacon')(
+      deployed.addresses.beaconId,
+      beaconInfo.publicKey,
+      beaconInfo.genesisTime,
+      beaconInfo.period,
+    )
+  ).wait();
+  log(`[bootstrap] Time beacon registered: ${beaconInfo.beaconId}`);
 
   const deploymentsDir = path.join(options.rootDir, 'contracts', 'deployments');
   fs.mkdirSync(deploymentsDir, { recursive: true });
   const deploymentsPath = path.join(deploymentsDir, 'local.json');
   fs.writeFileSync(deploymentsPath, JSON.stringify(deployed.addresses, null, 2));
-
-  // Reset ephemeral dev data directories on fresh Hardhat chain start so keystores & addresses match
-  if (fs.existsSync(options.dataRoot)) {
-    fs.rmSync(options.dataRoot, { recursive: true, force: true });
-  }
 
   // Initialize isolated keystores for board, 5 custodians, 3 centres
   const boardId = await loadOrCreateNodeKeystore({
@@ -127,7 +175,16 @@ export async function bootstrapLocalEnvironment(options) {
       )
     ).wait();
     await (await protocolBoard.auditLog.getFunction('grantRole')(loggerRole, id.evmAddress)).wait();
+    // v2: every centre posts its security deposit before it can be assigned a double-lock exam
+    const centreV2 = requireV2(
+      connectProtocol(new NonceManager(new Wallet(priv, provider)), deployed.addresses),
+    );
+    await (
+      await centreV2.leakBounty.getFunction('depositCentreBond')(i, { value: 5n * 10n ** 18n })
+    ).wait();
   }
+  await (await v2Board.leakBounty.getFunction('fundPool')({ value: 5n * 10n ** 18n })).wait();
+  fs.writeFileSync(deploymentsPath, JSON.stringify(deployed.addresses, null, 2));
 
   // Invoke Prisma CLI & Seed directly via Node with argument arrays (never unquoted shell strings)
   const apiDir = path.join(options.rootDir, 'services', 'api');
@@ -185,5 +242,8 @@ export async function bootstrapLocalEnvironment(options) {
     centreKeys,
     auditorTotpSecret,
     printOpTotpSecret,
+    treasuryKey: HARDHAT_ACCOUNTS[1],
+    officials: { password: officialPassword, auditors: auditorsV2, grievance: grievanceV2 },
+    beaconId: beaconInfo.beaconId,
   };
 }

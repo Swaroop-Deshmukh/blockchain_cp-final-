@@ -85,7 +85,7 @@ export function SystemStatusPage() {
         <StatTile
           label="Unique Ports"
           value={String(services.length)}
-          hint="No port clashes across 18 processes"
+          hint="No port clashes across 19 processes"
           icon={<Server className="h-4 w-4" aria-hidden="true" />}
         />
         <StatTile

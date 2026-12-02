@@ -10,6 +10,12 @@ export interface BoardExamRecord {
   variantMerkleRoot: string;
   txHashes: string[];
   createdAt: string;
+  releaseMode?: 'legacy' | 'double_lock';
+  dkgEpoch?: string;
+  beaconId?: string;
+  timelockRound?: number;
+  releaseTime?: number;
+  manifestHash?: string;
 }
 
 /**

@@ -8,6 +8,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { bootstrapLocalEnvironment } from './bootstrap-local.mjs';
+import { DEV_COMMITTEE, runV2Setup } from './v2-setup.mjs';
 
 const requireFromHere = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,6 +46,7 @@ const REQUIRED_BUILD_FILES = [
   'services/centre-node/dist/server.js',
   'services/forensics/dist/server.js',
   'services/indexer/dist/server.js',
+  'services/beacon-node/dist/server.js',
   'apps/exam-client/dist/index.html',
 ];
 
@@ -69,6 +71,7 @@ const SERVICE_PORTS = [
   { name: 'board', port: 4002 },
   { name: 'forensics', port: 4003 },
   { name: 'indexer', port: 4004 },
+  { name: 'beacon', port: 4005 },
   { name: 'custodian-1', port: 4011 },
   { name: 'custodian-2', port: 4012 },
   { name: 'custodian-3', port: 4013 },
@@ -465,6 +468,11 @@ const passphrases = {
       process.env[`CENTRE_${i}_PASSPHRASE`] ??
       `pg-ctr${i}-${crypto.randomBytes(4).toString('hex')}`,
   ),
+  beacon: process.env.BEACON_PASSPHRASE ?? `pg-beacon-${crypto.randomBytes(4).toString('hex')}`,
+  evidence:
+    process.env.FORENSICS_EVIDENCE_PASSPHRASE ??
+    `pg-evidence-${crypto.randomBytes(4).toString('hex')}`,
+  officials: process.env.OFFICIALS_KEYFILE_PASSWORD ?? 'Official#2026!',
 };
 const centreConsoleTokens = Array.from(
   { length: 3 },
@@ -497,6 +505,15 @@ console.log(`[start] Contracts deployed & DB seeded (ExamRegistry=${boot.address
 
 // 5. Launch every service directly with Node (cwd + arg arrays, shell: false)
 const serviceEntry = (svcDir) => path.join(rootDir, 'services', svcDir, 'dist', 'server.js');
+
+spawnDirect('beacon', process.execPath, [serviceEntry('beacon-node')], {
+  env: {
+    BEACON_PORT: '4005',
+    BEACON_DATA_DIR: path.join(dataRoot, 'beacon'),
+    BEACON_PASSPHRASE: passphrases.beacon,
+    RPC_URL: rpcUrl,
+  },
+});
 
 spawnDirect('relay', process.execPath, [serviceEntry('relay')], {
   env: { RELAY_PORT: '4001', RELAY_DATA_DIR: path.join(dataRoot, 'relay') },
@@ -541,6 +558,7 @@ for (let i = 0; i < 3; i++) {
       RPC_URL: rpcUrl,
       RELAY_URL: 'http://127.0.0.1:4001',
       API_URL: 'http://127.0.0.1:4000',
+      BEACON_URL: 'http://127.0.0.1:4005',
       EXAM_CLIENT_DIST_DIR: path.join(rootDir, 'apps', 'exam-client', 'dist'),
       DEPLOYMENTS_PATH: boot.deploymentsPath,
     },
@@ -555,6 +573,10 @@ spawnDirect('api', process.execPath, [serviceEntry('api')], {
     RPC_URL: rpcUrl,
     DEPLOYMENTS_PATH: boot.deploymentsPath,
     LOGS_DIR: logsDir,
+    RELAY_URL: 'http://127.0.0.1:4001',
+    FORENSICS_URL: 'http://127.0.0.1:4003',
+    // gas payer for anonymous leak reports (pays gas only; holds no authority)
+    API_RELAYER_PRIVATE_KEY: boot.treasuryKey,
   },
 });
 
@@ -576,6 +598,8 @@ spawnDirect('forensics', process.execPath, [serviceEntry('forensics')], {
     BOARD_URL: 'http://127.0.0.1:4002',
     DEPLOYMENTS_PATH: boot.deploymentsPath,
     AUDITOR_EVM_PRIVATE_KEY: boot.auditorKey,
+    RELAY_URL: 'http://127.0.0.1:4001',
+    FORENSICS_EVIDENCE_PASSPHRASE: passphrases.evidence,
   },
 });
 
@@ -611,6 +635,7 @@ const checks = [
   ['api', 'http://127.0.0.1:4000/health'],
   ['indexer', 'http://127.0.0.1:4004/health'],
   ['forensics', 'http://127.0.0.1:4003/health'],
+  ['beacon', 'http://127.0.0.1:4005/health'],
   ['exam-client', 'http://127.0.0.1:5174'],
   ['print-station', 'http://127.0.0.1:5175'],
   ...(noPortal ? [] : [['portal', 'http://127.0.0.1:5173']]),
@@ -632,6 +657,30 @@ if (failedChecks.length > 0) {
     printLastLogLines(fail.name, 30);
   }
   shutdown(1);
+}
+
+// v2: custodian key ceremony + centre Opening Committees, driven through the nodes' own APIs
+let v2Setup = null;
+if (failedChecks.length === 0) {
+  try {
+    v2Setup = await runV2Setup({
+      dataRoot,
+      custodianPassphrases: passphrases.custodians,
+      centreConsoleTokens,
+      log: (m) => appendLog('bootstrap', m),
+    });
+    console.log(
+      `[start] v2 ready: key ceremony #${v2Setup.epoch} done, 3 Opening Committees approved`,
+    );
+  } catch (err) {
+    console.error('[start] v2 setup failed:', err instanceof Error ? err.message : err);
+    printLastLogLines('bootstrap', 30);
+    shutdown(1);
+  }
+}
+
+if (failedChecks.length > 0) {
+  // handled above
 } else if (checkOnly) {
   console.log('[start] All PaperGuard services and web apps ready; smoke check passed.');
   shutdown(0);
@@ -669,6 +718,21 @@ if (failedChecks.length > 0) {
     '    SEAT-001 (Centre 0, :4021) Admit: ADM-202601-1001 | SEAT-004 (Centre 0) ADM-202601-1004',
     '    SEAT-002 (Centre 1, :4022) Admit: ADM-202601-1002 | SEAT-005 (Centre 1) ADM-202601-1005',
     '    SEAT-003 (Centre 2, :4023) Admit: ADM-202601-1003 | ... up to SEAT-012 (ADM-202601-1012)',
+    '',
+    '  v2 Double Lock (choose "Double lock" in the Exam Wizard):',
+    '    Time Beacon       : http://127.0.0.1:4005/public/latest  (clock = chain time)',
+    `    Key ceremony      : #${v2Setup?.epoch ?? '?'} complete (5/5 custodians)`,
+    `    Committee key files: ${v2Setup?.keyfileRoot ?? '(n/a)'}${path.sep}centre-<n>${path.sep}member-<k>-<role>.json`,
+    ...[0, 1, 2].map(
+      (c) =>
+        `    Centre ${c + 1} PINs     : ${DEV_COMMITTEE(c)
+          .map(
+            (m, k) =>
+              `#${k + 1} ${m.role.replace('centre_', '').replace('_superintendent', '-supt').replace('senior_', '')}=${m.pin}`,
+          )
+          .join(' | ')}`,
+    ),
+    `    Auditor & Grievance key files: ${path.join(dataRoot, 'officials')} (password: ${passphrases.officials})`,
     '================================================================================',
     '  Press Ctrl+C to stop all services and Docker containers cleanly.',
     '',

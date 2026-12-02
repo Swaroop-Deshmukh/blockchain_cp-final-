@@ -12,6 +12,11 @@ const targets = [
   ['ExamRelease', 'ExamRelease.sol/ExamRelease.json'],
   ['AuditLog', 'AuditLog.sol/AuditLog.json'],
   ['MerkleVerifier', 'MerkleVerifier.sol/MerkleVerifier.json'],
+  ['CustodianDkg', 'v2/CustodianDkg.sol/CustodianDkg.json'],
+  ['DoubleLockRegistry', 'v2/DoubleLockRegistry.sol/DoubleLockRegistry.json'],
+  ['UnlockDisputes', 'v2/UnlockDisputes.sol/UnlockDisputes.json'],
+  ['CentreOpening', 'v2/CentreOpening.sol/CentreOpening.json'],
+  ['LeakBounty', 'v2/LeakBounty.sol/LeakBounty.json'],
 ];
 
 const chunks = ['// Auto-generated from contracts/artifacts by scripts/sync-abis.mjs\n'];

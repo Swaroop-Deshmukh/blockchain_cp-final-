@@ -172,6 +172,10 @@ export function ExamSetupPage({ chainStatus, exams, onSelectExam }: ExamSetupPag
   const [windowDurationSec, setWindowDurationSec] = React.useState(600);
   const [examStartDelayAfterWindowSec, setExamStartDelayAfterWindowSec] = React.useState(60);
   const [examDurationSec, setExamDurationSec] = React.useState(1800);
+  // v2: 'double_lock' seals to the custodian ceremony key + a time key; the centre's Opening
+  // Committee opens it. 'legacy' keeps the v1 Feldman share flow.
+  const [releaseMode, setReleaseMode] = React.useState<'legacy' | 'double_lock'>('legacy');
+  const [releaseLeadSec, setReleaseLeadSec] = React.useState(3600);
 
   // Real board-node prepare job state (updated ONLY via SSE / GET /jobs/:id)
   const [jobSnapshot, setJobSnapshot] = React.useState<BoardJobSnapshot | null>(null);
@@ -263,16 +267,17 @@ export function ExamSetupPage({ chainStatus, exams, onSelectExam }: ExamSetupPag
   };
 
   const baseChainTs = chainStatus.blockTimestampSec ?? 0;
+  // Double lock: the paper opens releaseLeadSec before the start, which must fall after the
+  // custodian window closes, so the gap to exam start is at least the lead + 2 minutes.
+  const effectiveStartGap =
+    releaseMode === 'double_lock'
+      ? Math.max(examStartDelayAfterWindowSec, releaseLeadSec + 120)
+      : examStartDelayAfterWindowSec;
   const computedSchedule = {
     releaseWindowStart: baseChainTs + windowDelaySec,
     releaseWindowEnd: baseChainTs + windowDelaySec + windowDurationSec,
-    startTime: baseChainTs + windowDelaySec + windowDurationSec + examStartDelayAfterWindowSec,
-    endTime:
-      baseChainTs +
-      windowDelaySec +
-      windowDurationSec +
-      examStartDelayAfterWindowSec +
-      examDurationSec,
+    startTime: baseChainTs + windowDelaySec + windowDurationSec + effectiveStartGap,
+    endTime: baseChainTs + windowDelaySec + windowDurationSec + effectiveStartGap + examDurationSec,
   };
 
   const handleSecureExam = async () => {
@@ -302,6 +307,9 @@ export function ExamSetupPage({ chainStatus, exams, onSelectExam }: ExamSetupPag
         centreIds: centres.map((c) => c.code),
         seatsPerCentre,
         schedule: computedSchedule,
+        ...(releaseMode === 'double_lock'
+          ? { releaseMode: 'double_lock' as const, releaseLeadSeconds: releaseLeadSec }
+          : {}),
       });
 
       const initial = await fetchBoardJob(jobId);
@@ -670,6 +678,46 @@ export function ExamSetupPage({ chainStatus, exams, onSelectExam }: ExamSetupPag
                     </div>
                   </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="release-mode"
+                        className="block text-[11px] font-medium text-[var(--pg-muted)] mb-1"
+                      >
+                        Release mode
+                      </label>
+                      <select
+                        id="release-mode"
+                        value={releaseMode}
+                        onChange={(e) => setReleaseMode(e.target.value as 'legacy' | 'double_lock')}
+                        className="h-9 w-full rounded-md border border-[var(--pg-border)] bg-[var(--pg-surface-elevated)] px-2.5 text-xs text-[var(--pg-text)]"
+                      >
+                        <option value="legacy">Standard (v1 key shares)</option>
+                        <option value="double_lock">
+                          Double lock (custodians + time key + opening committee)
+                        </option>
+                      </select>
+                    </div>
+                    {releaseMode === 'double_lock' && (
+                      <div>
+                        <label
+                          htmlFor="release-lead"
+                          className="block text-[11px] font-medium text-[var(--pg-muted)] mb-1"
+                        >
+                          Paper opens before exam start (sec)
+                        </label>
+                        <input
+                          id="release-lead"
+                          type="number"
+                          min={60}
+                          value={releaseLeadSec}
+                          onChange={(e) => setReleaseLeadSec(Number(e.target.value) || 3600)}
+                          className="h-9 w-full rounded-md border border-[var(--pg-border)] bg-[var(--pg-surface-elevated)] px-2.5 text-xs text-[var(--pg-text)] pg-mono"
+                        />
+                      </div>
+                    )}
+                  </div>
+
                   <div className="rounded-md border border-[var(--pg-border)] bg-[var(--pg-bg)] p-3 pg-mono text-[11px] text-[var(--pg-muted)] space-y-1">
                     <div>
                       Anchor chain timestamp: {formatTimestampIso(chainStatus.blockTimestampSec)}
@@ -678,6 +726,13 @@ export function ExamSetupPage({ chainStatus, exams, onSelectExam }: ExamSetupPag
                       Release Window: {formatTimestampIso(computedSchedule.releaseWindowStart)} →{' '}
                       {formatTimestampIso(computedSchedule.releaseWindowEnd)}
                     </div>
+                    {releaseMode === 'double_lock' && (
+                      <div>
+                        Paper opens (time key): ≈{' '}
+                        {formatTimestampIso(computedSchedule.startTime - releaseLeadSec)} — at the
+                        centre, Board Observer + 2 staff
+                      </div>
+                    )}
                     <div>
                       Exam Run: {formatTimestampIso(computedSchedule.startTime)} →{' '}
                       {formatTimestampIso(computedSchedule.endTime)}

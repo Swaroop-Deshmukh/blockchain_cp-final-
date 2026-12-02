@@ -644,7 +644,7 @@ describe('Phase 3 real-chain & multi-process security integration', () => {
     await expect(centreNodes[0]!.assembleExam('3002')).rejects.toThrow(/not in Released/i);
 
     // Persist real tx hashes evidence for Phase 3 report
-    const txOutPath = path.join(repoRoot, 'docs', 'phase3-tx-hashes.json');
+    const txOutPath = path.join(repoRoot, 'test-output', 'phase3-tx-hashes.json');
     fs.writeFileSync(
       txOutPath,
       JSON.stringify(

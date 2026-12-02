@@ -11,6 +11,8 @@
     "start": "node scripts/dev-all.mjs",
     "dev:all": "node scripts/dev-all.mjs",
     "demo:all": "node scripts/demo-all.mjs",
+    "demo:v2": "node scripts/demo-v2.mjs start",
+    "demo:v2:stage": "node scripts/demo-v2.mjs stage",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
