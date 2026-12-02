@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
-const screenshotsDir = path.join(repoRoot, 'docs', 'screenshots');
+const screenshotsDir = path.join(repoRoot, 'test-output', 'screenshots');
 const isWindows = process.platform === 'win32';
 
 const DEV_PASSPHRASES = {
@@ -454,7 +454,7 @@ test.describe('Phase 4 full multi-context portal workflow against real services'
       const uniqueTxHashes = Array.from(new Set(evData.events.map((e) => e.txHash)));
       expect(uniqueTxHashes.length).toBeGreaterThanOrEqual(10);
       fs.writeFileSync(
-        path.join(repoRoot, 'docs', 'phase4-tx-hashes.json'),
+        path.join(repoRoot, 'test-output', 'phase4-tx-hashes.json'),
         JSON.stringify(
           {
             recordedAt: new Date().toISOString(),

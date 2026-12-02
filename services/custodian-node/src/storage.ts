@@ -12,7 +12,7 @@ export interface CustodianDeliveryRecord {
 export interface CustodianTxRecord {
   id: string;
   examId: string;
-  action: 'approve_release' | 'record_delivery' | 'emergency_abort';
+  action: 'approve_release' | 'record_delivery' | 'emergency_abort' | (string & {});
   status: 'confirmed' | 'reverted';
   txHash?: string;
   detail: string;

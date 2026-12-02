@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
-const screenshotsDir = path.join(repoRoot, 'docs', 'screenshots');
+const screenshotsDir = path.join(repoRoot, 'test-output', 'screenshots');
 const isWindows = process.platform === 'win32';
 
 const DEV_PASSPHRASES = {
@@ -101,6 +101,7 @@ test.describe('Full 100%-UI Operator E2E Flow Against Real Services', () => {
   test.setTimeout(300_000);
 
   test.beforeAll(async () => {
+    test.setTimeout(240_000); // dev-all bootstrap: deploy v1+v2, keystores, DB seed
     fs.mkdirSync(screenshotsDir, { recursive: true });
     devAllProc = spawn(
       process.execPath,
@@ -376,7 +377,7 @@ test.describe('Full 100%-UI Operator E2E Flow Against Real Services', () => {
       const uniqueTxHashes = Array.from(new Set(evData.events.map((e) => e.txHash)));
       expect(uniqueTxHashes.length).toBeGreaterThanOrEqual(20);
       fs.writeFileSync(
-        path.join(repoRoot, 'docs', 'e2e-operator-tx-hashes.json'),
+        path.join(repoRoot, 'test-output', 'e2e-operator-tx-hashes.json'),
         JSON.stringify(
           {
             recordedAt: new Date().toISOString(),

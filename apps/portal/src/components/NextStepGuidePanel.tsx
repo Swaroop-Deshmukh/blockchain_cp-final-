@@ -2,7 +2,10 @@ import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@paperguard/ui';
-import type { ApiExamSummary } from '../lib/api';
+import type { ApiExamRecord as ApiExamSummary } from '../lib/api';
+
+/** Fixed protocol release threshold (3 of 5 custodians). */
+const RELEASE_THRESHOLD = 3;
 
 interface NextStepGuidePanelProps {
   exam: ApiExamSummary | null;
@@ -15,7 +18,7 @@ interface NextStepAction {
   detail: string;
   to: string;
   cta: string;
-  tone: 'slate' | 'amber' | 'emerald' | 'blue' | 'red';
+  tone: 'neutral' | 'amber' | 'emerald' | 'violet' | 'red';
 }
 
 function computeNextStep(
@@ -29,7 +32,7 @@ function computeNextStep(
       detail: 'No active exam found on-chain. Open the Exam Setup Wizard to seal a paper.',
       to: '/exams/setup',
       cta: 'Open Exam Setup',
-      tone: 'blue',
+      tone: 'violet',
     };
   }
 
@@ -44,7 +47,7 @@ function computeNextStep(
         detail: 'Upload paper, run Feldman split (n=5, t=3), and lock commitments on-chain.',
         to: '/exams/setup',
         cta: 'Open Exam Setup',
-        tone: 'blue',
+        tone: 'violet',
       };
     case 'Locked':
       return {
@@ -57,17 +60,17 @@ function computeNextStep(
         tone: 'amber',
       };
     case 'WindowOpen':
-      if (windowClosed && exam.approvalsCount < exam.threshold) {
+      if (windowClosed && exam.approvalCount < RELEASE_THRESHOLD) {
         return {
           title: 'Release Window Expired',
-          detail: `Only ${exam.approvalsCount}/${exam.threshold} approvals recorded before window end. Non-delivering custodians can be slashed; use Dev Controls Reset or create a new exam.`,
+          detail: `Only ${exam.approvalCount}/${RELEASE_THRESHOLD} approvals recorded before window end. Non-delivering custodians can be slashed; use Dev Controls Reset or create a new exam.`,
           to: '/custody/approvals',
           cta: 'Open Custodian Console',
           tone: 'red',
         };
       }
       return {
-        title: `Collect Custodian Approvals (${exam.approvalsCount}/${exam.threshold})`,
+        title: `Collect Custodian Approvals (${exam.approvalCount}/${RELEASE_THRESHOLD})`,
         detail:
           'Unlock Custodian 1–3 keystores and click "Approve & send my key piece" inside the window.',
         to: '/custody/approvals',
@@ -77,7 +80,7 @@ function computeNextStep(
     case 'Released':
       return {
         title: 'Rebuild Keys in Centre Vaults & Start Exam',
-        detail: `Threshold reached (${exam.approvalsCount}/${exam.threshold}). Verify shares in Centre Console (${healthyCentresCount} centres online), then start the exam.`,
+        detail: `Threshold reached (${exam.approvalCount}/${RELEASE_THRESHOLD}). Verify shares in Centre Console (${healthyCentresCount} centres online), then start the exam.`,
         to: '/centre/vault',
         cta: 'Open Centre Console',
         tone: 'emerald',
@@ -98,7 +101,7 @@ function computeNextStep(
           'Run Forensics Lab tracing on any leaked text and verify the on-chain AuditLog accumulator.',
         to: '/forensics',
         cta: 'Open Forensics Lab',
-        tone: 'blue',
+        tone: 'violet',
       };
     case 'Audited':
       return {
@@ -122,7 +125,7 @@ function computeNextStep(
         detail: 'Check all 18 services and logs.',
         to: '/system',
         cta: 'Open System Status',
-        tone: 'slate',
+        tone: 'neutral',
       };
   }
 }
@@ -142,8 +145,8 @@ export function NextStepGuidePanel({
           {exam ? (
             <>
               <Badge tone={next.tone}>State: {exam.state}</Badge>
-              <Badge tone="slate">
-                Approvals: {exam.approvalsCount}/{exam.threshold}
+              <Badge tone="neutral">
+                Approvals: {exam.approvalCount}/{RELEASE_THRESHOLD}
               </Badge>
             </>
           ) : null}
@@ -152,10 +155,15 @@ export function NextStepGuidePanel({
       <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-[var(--pg-text)]">{next.title}</p>
-          <p className="text-xs text-[var(--pg-text-muted)] mt-0.5">{next.detail}</p>
+          <p className="text-xs text-[var(--pg-muted)] mt-0.5">{next.detail}</p>
         </div>
         <Link to={next.to}>
-          <Button size="sm" variant="primary" data-testid="next-step-cta">
+          <Button
+            size="sm"
+            variant="primary"
+            data-testid="next-step-cta"
+            className="shrink-0 whitespace-nowrap"
+          >
             <span>{next.cta}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>

@@ -257,6 +257,9 @@ export async function startBoardPrepare(payload: {
     startTime: number;
     endTime: number;
   };
+  /** v2: seal with the double lock (custodian ceremony key + time key + opening committee). */
+  releaseMode?: 'double_lock';
+  releaseLeadSeconds?: number;
 }): Promise<{ jobId: string; examId: string }> {
   return fetchJson<{ jobId: string; examId: string }>(
     `${SERVICE_URLS.board}/exams/prepare-and-lock/start`,

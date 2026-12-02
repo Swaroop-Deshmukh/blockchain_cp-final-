@@ -516,7 +516,7 @@ try {
   const txHashes = Array.from(new Set(eventsData.events.map((e) => e.txHash)));
 
   fs.writeFileSync(
-    path.join(rootDir, 'docs', 'demo-tx-hashes.json'),
+    path.join(rootDir, 'test-output', 'demo-tx-hashes.json'),
     JSON.stringify(
       {
         recordedAt: new Date().toISOString(),

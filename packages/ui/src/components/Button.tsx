@@ -13,7 +13,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--pg-emerald)] text-[var(--pg-emerald-fg)] font-semibold hover:brightness-110 border border-transparent shadow-sm',
+    'bg-[var(--pg-primary)] text-[var(--pg-primary-fg)] font-semibold hover:brightness-110 border border-transparent shadow-sm',
   secondary:
     'bg-[var(--pg-surface-elevated)] text-[var(--pg-text)] border border-[var(--pg-border-strong)] hover:border-[var(--pg-muted)]',
   outline:
@@ -25,9 +25,9 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs rounded-md gap-1.5',
-  md: 'h-9 px-3.5 text-sm rounded-md gap-2',
-  lg: 'h-11 px-5 text-sm rounded-lg gap-2',
+  sm: 'h-8 px-3.5 text-xs rounded-full gap-1.5',
+  md: 'h-9 px-4 text-sm rounded-full gap-2',
+  lg: 'h-11 px-6 text-sm rounded-full gap-2',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -50,7 +50,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-emerald)] disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none',
+          'inline-flex items-center justify-center font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pg-cyan)] disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none',
           variantClasses[variant],
           sizeClasses[size],
           className,

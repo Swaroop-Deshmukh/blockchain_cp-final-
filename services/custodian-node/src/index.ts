@@ -27,6 +27,7 @@ import {
   type Hex32,
 } from '@paperguard/crypto';
 import { CustodianStorage } from './storage.js';
+import { createCustodianV2 } from './v2.js';
 
 interface BoardToCustodianPayload {
   examId: string;
@@ -76,6 +77,7 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
     examId: string,
   ) => Promise<{ approved: boolean; txHash?: string; state: number }>;
   deliverShares: (examId: string) => Promise<{ deliveredCentres: number; txHashes: string[] }>;
+  v2: ReturnType<typeof createCustodianV2>;
   approveAndDeliver: (examId: string) => Promise<{
     approvedTxHash?: string;
     state: number;
@@ -111,6 +113,27 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
       zeroise(xSk);
     }
   }
+
+  const v2 = createCustodianV2({
+    custodianNumber: config.custodianNumber,
+    dataDir: config.dataDir,
+    passphrase: config.passphrase,
+    relayUrl: config.relayUrl,
+    addresses: config.addresses,
+    provider,
+    evmAddress: identity.evmAddress,
+    withSecrets,
+    recordTx: (action, examId, status, detail, txHash) =>
+      storage.recordTx({
+        id: `tx-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+        examId,
+        action,
+        status,
+        txHash,
+        detail,
+        timestamp: new Date().toISOString(),
+      }),
+  });
 
   const approveRelease = async (examId: string) => {
     return withSecrets(async (signer) => {
@@ -157,6 +180,7 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
   };
 
   const deliverShares = async (examId: string) => {
+    if (await v2.isV2Exam(examId)) return v2.deliverV2(examId);
     return withSecrets(async (signer, xSk, myPubKeyHex) => {
       const protocol = connectProtocol(signer, config.addresses);
       const examIdBig = BigInt(examId);
@@ -580,6 +604,14 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
     async (req, reply) => {
       const { examId, centreIndex } = req.params as { examId: string; centreIndex: string };
       const targetCentre = Number(centreIndex);
+      if (await v2.isV2Exam(examId)) {
+        try {
+          const res = await v2.deliverV2(examId, targetCentre);
+          return { examId, centreIndex: targetCentre, repostedSections: res.deliveredCentres };
+        } catch (err) {
+          return reply.code(400).send({ error: decodeContractError(err) });
+        }
+      }
       try {
         return await withSecrets(async (signer, xSk, myPubKeyHex) => {
           const protocol = connectProtocol(signer, config.addresses);
@@ -656,7 +688,10 @@ export async function createCustodianNode(config: CustodianNodeConfig): Promise<
     },
   );
 
+  v2.registerRoutes(app, requireConsoleSession);
+
   return {
+    v2,
     app,
     storage,
     address: identity.evmAddress,

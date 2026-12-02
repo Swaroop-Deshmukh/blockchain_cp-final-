@@ -34,6 +34,7 @@ import {
   validateExamPaper,
 } from '@paperguard/watermark';
 import { BoardStorage } from './storage.js';
+import { PrepareV2Schema, V2_PIPELINE_STEPS, createBoardV2, type PrepareV2Input } from './v2.js';
 
 const PrepareExamSchema = z.object({
   examId: z.string().regex(/^\d+$/),
@@ -97,6 +98,8 @@ export interface BoardNodeConfig {
   rpcUrl: string;
   relayUrl: string;
   addresses: ProtocolAddresses;
+  /** Beacon registered on DoubleLockRegistry used for v2 exams. */
+  beaconId?: string;
 }
 
 export async function createBoardNode(config: BoardNodeConfig): Promise<{
@@ -134,6 +137,15 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
       zeroise(tracingKey);
     }
   }
+
+  const v2 = createBoardV2({
+    relayUrl: config.relayUrl,
+    addresses: config.addresses,
+    provider,
+    storage,
+    defaultBeaconId: config.beaconId ?? config.addresses.beaconId,
+    withBoardSigner,
+  });
 
   async function postJson<T>(url: string, body: unknown): Promise<T> {
     const res = await fetch(url, {
@@ -530,8 +542,12 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
 
   app.post('/exams/prepare-and-lock/start', async (req, reply) => {
     let parsedInput: z.infer<typeof PrepareExamSchema>;
+    const isDoubleLock =
+      (req.body as { releaseMode?: string } | null)?.releaseMode === 'double_lock';
     try {
-      parsedInput = PrepareExamSchema.parse(req.body);
+      parsedInput = isDoubleLock
+        ? PrepareV2Schema.parse(req.body)
+        : PrepareExamSchema.parse(req.body);
       validateExamPaper(parsedInput.paper);
     } catch (err) {
       return reply.code(400).send({ error: err instanceof Error ? err.message : String(err) });
@@ -542,7 +558,7 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
       jobId,
       examId: parsedInput.examId,
       status: 'running',
-      steps: BOARD_PIPELINE_STEPS.map((s) => ({
+      steps: (isDoubleLock ? V2_PIPELINE_STEPS : BOARD_PIPELINE_STEPS).map((s) => ({
         stepId: s.stepId,
         label: s.label,
         status: 'pending',
@@ -551,7 +567,11 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
     };
     jobs.set(jobId, job);
 
-    void prepareAndLock(parsedInput, (ev) => {
+    const runner = isDoubleLock
+      ? (input: typeof parsedInput, cb: (ev: BoardProgressStep) => void) =>
+          v2.prepareAndLockV2(input as PrepareV2Input, cb) as unknown as Promise<BoardPrepareResult>
+      : prepareAndLock;
+    void runner(parsedInput, (ev) => {
       const idx = job.steps.findIndex((s) => s.stepId === ev.stepId);
       if (idx >= 0) {
         job.steps[idx] = ev;
@@ -639,6 +659,8 @@ export async function createBoardNode(config: BoardNodeConfig): Promise<{
       }
     });
   }
+
+  v2.registerRoutes(app);
 
   // Strictly post-exam: releases encrypted tracing reference + ephemeral verification key ONLY after Closed & endTime
   app.post('/exams/:examId/release-tracing', async (req, reply) => {

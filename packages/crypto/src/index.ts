@@ -6,3 +6,8 @@ export * from './keystore.js';
 export * from './merkle.js';
 export * from './feldman.js';
 export * from './node-keystore.js';
+export * from './threshold-elgamal.js';
+export * from './dkg.js';
+export * from './timelock.js';
+export * from './committee.js';
+export * from './doublelock.js';

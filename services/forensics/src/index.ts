@@ -29,6 +29,7 @@ import {
   type ForensicMerkleProofCheck,
   type ForensicTraceReport,
 } from './storage.js';
+import { createForensicsV2 } from './v2.js';
 
 export * from './storage.js';
 
@@ -216,12 +217,16 @@ export interface ForensicsServiceConfig {
   boardUrl: string;
   addresses: ProtocolAddresses;
   auditorPrivateKeyHex?: `0x${string}`;
+  /** v2 leak-bounty tracing: enabled when both are set and v2 contracts are deployed. */
+  relayUrl?: string;
+  evidencePassphrase?: string;
 }
 
 export async function createForensicsService(config: ForensicsServiceConfig): Promise<{
   app: FastifyInstance;
   storage: ForensicsStorage;
   runTrace: (raw: z.infer<typeof TraceRequestSchema>) => Promise<ForensicTraceReport>;
+  v2: Awaited<ReturnType<typeof createForensicsV2>> | null;
 }> {
   const storage = new ForensicsStorage(config.dataDir);
   const provider = new JsonRpcProvider(config.rpcUrl, undefined, { cacheTimeout: -1 });
@@ -451,5 +456,20 @@ export async function createForensicsService(config: ForensicsServiceConfig): Pr
     }
   });
 
-  return { app, storage, runTrace };
+  let v2: Awaited<ReturnType<typeof createForensicsV2>> | null = null;
+  if (config.relayUrl && config.evidencePassphrase && config.addresses.leakBounty) {
+    v2 = await createForensicsV2({
+      dataDir: config.dataDir,
+      relayUrl: config.relayUrl,
+      boardUrl: config.boardUrl,
+      evidencePassphrase: config.evidencePassphrase,
+      addresses: config.addresses,
+      provider,
+      submitterPrivateKeyHex: config.auditorPrivateKeyHex,
+      extractPdfText: extractTextFromPdfBytes,
+    });
+    v2.registerRoutes(app);
+  }
+
+  return { app, storage, runTrace, v2 };
 }

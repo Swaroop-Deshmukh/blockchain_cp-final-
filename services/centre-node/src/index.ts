@@ -72,6 +72,7 @@ interface RelayMailboxResponse {
   }>;
 }
 
+import { createCentreV2, type DecryptedPackageLike } from './v2.js';
 export interface CustodianSlotStatus {
   custodianIndex: number;
   custodianAddress: string;
@@ -124,6 +125,8 @@ export interface CentreNodeConfig {
   rpcUrl: string;
   relayUrl: string;
   apiUrl?: string;
+  /** Time beacon used to fetch the time key when online (v2). */
+  beaconUrl?: string;
   examClientDistDir?: string;
   addresses: ProtocolAddresses;
 }
@@ -164,6 +167,7 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
     rejectedSharesCount: number;
   }>;
   getDecryptedSectionsCount: (examId: string) => number;
+  v2: ReturnType<typeof createCentreV2>;
 }> {
   if (!config.consoleToken || config.consoleToken.trim().length < 16) {
     throw new Error('consoleToken (>=16 chars) is required for authenticated centre console');
@@ -620,6 +624,41 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
     const isSessionToken = Boolean(rawToken) && sessionTokens.has(rawToken);
     return isLegacyToken || isSessionToken;
   };
+
+  const v2 = createCentreV2({
+    centreIndex: config.centreIndex,
+    dataDir: config.dataDir,
+    relayUrl: config.relayUrl,
+    addresses: config.addresses,
+    provider,
+    inMemoryPapers: inMemoryPapers as unknown as Map<string, Map<number, DecryptedPackageLike>>,
+    markAssembled: (examId, sections, rejected) => {
+      const at = new Date().toISOString();
+      verificationByExam.set(examId, {
+        unlockedAt: at,
+        commitmentMerkleVerified: true,
+        variantMerkleVerified: true,
+        paperHashVerified: true,
+      });
+      storage.recordAssembly({
+        examId,
+        centreIndex: config.centreIndex,
+        assembledSections: sections,
+        rejectedSharesCount: rejected,
+        assembledAt: at,
+      });
+    },
+    withSigner: (fn) => withSecrets((signer) => fn(signer)),
+  });
+  v2.registerRoutes(
+    app,
+    async (req, reply) => {
+      if (!isAuthorizedConsole(req.headers.authorization)) {
+        return reply.code(401).send({ error: 'Unauthorized: valid centre console token required' });
+      }
+    },
+    config.beaconUrl ?? process.env.BEACON_URL ?? 'http://127.0.0.1:4005',
+  );
 
   if (config.examClientDistDir && fs.existsSync(config.examClientDistDir)) {
     await app.register(fastifyStatic, {
@@ -1250,6 +1289,7 @@ export async function createCentreNode(config: CentreNodeConfig): Promise<{
   });
 
   return {
+    v2,
     app,
     storage,
     address: identity.evmAddress,

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -9,7 +10,8 @@ const requireFromHere = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 const contractsDir = path.join(repoRoot, 'contracts');
-const screenshotsDir = path.join(repoRoot, 'docs', 'screenshots');
+const screenshotsDir = path.join(repoRoot, 'test-output', 'screenshots');
+fs.mkdirSync(screenshotsDir, { recursive: true });
 const isWindows = process.platform === 'win32';
 
 let hardhatProc: ChildProcess | null = null;
@@ -95,13 +97,15 @@ test('Portal shell smoke, Hardhat disconnect/recovery, axe-core WCAG AA, and scr
     fullPage: false,
   });
 
-  // Axe check in dark theme
+  // HQ opens in the Holographic (light) skin; axe in that skin first
+  const initialTheme = await page.locator('html').getAttribute('data-theme');
+  const otherTheme = initialTheme === 'light' ? 'dark' : 'light';
   const axeHomeDark = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axeHomeDark.violations).toEqual([]);
 
-  // Light theme check + screenshot
+  // Toggle to the other skin + axe + screenshot
   await page.getByTestId('theme-toggle').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', otherTheme);
   await page.waitForTimeout(200);
   await page.screenshot({
     path: path.join(screenshotsDir, 'portal-shell-light-1440.png'),
@@ -124,8 +128,8 @@ test('Portal shell smoke, Hardhat disconnect/recovery, axe-core WCAG AA, and scr
 
   // 3. /styleguide page (dark + light sections) + axe + screenshot
   await page.goto('/styleguide');
-  await expect(page.getByText('Dark Surface (#0B0D0F / #12161A)')).toBeVisible();
-  await expect(page.getByText('Light Surface (#FAF8F4)')).toBeVisible();
+  await expect(page.getByText('Control Room Surface (#04070A / #081017)')).toBeVisible();
+  await expect(page.getByText('Holographic HQ Surface (#EEF0F3)')).toBeVisible();
   await page.waitForTimeout(400);
   const axeStyleguide = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(axeStyleguide.violations).toEqual([]);

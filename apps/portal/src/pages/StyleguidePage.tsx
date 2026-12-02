@@ -410,7 +410,7 @@ export function StyleguidePage({
           </h1>
           <p className="text-xs text-[var(--pg-muted)] mt-1">
             All 21 <code className="pg-mono text-[var(--pg-text)]">packages/ui</code> components
-            shown in both Dark (#0B0D0F) and Warm Off-White Light (#FAF8F4) palettes.
+            shown in both skins: Control Room (#04070A) and Holographic HQ (#EEF0F3).
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={onToggleTheme}>
@@ -425,7 +425,7 @@ export function StyleguidePage({
       >
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[var(--pg-text)]">
-            Dark Surface (#0B0D0F / #12161A)
+            Control Room Surface (#04070A / #081017)
           </h2>
           <Badge tone="emerald">Primary Operations Mode</Badge>
         </div>
@@ -438,7 +438,9 @@ export function StyleguidePage({
         className="pg-theme-root rounded-xl border border-[var(--pg-border)] p-5 space-y-4"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[var(--pg-text)]">Light Surface (#FAF8F4)</h2>
+          <h2 className="text-sm font-semibold text-[var(--pg-text)]">
+            Holographic HQ Surface (#EEF0F3)
+          </h2>
           <Badge tone="amber">Editorial / Print Mode</Badge>
         </div>
         <StyleguideShowcase themeLabel="Light" />

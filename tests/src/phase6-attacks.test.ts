@@ -342,7 +342,7 @@ describe('Phase 6 real-stack attack simulation matrix', () => {
       `Total simulations passed: **${recordedResults.filter((r) => r.status === 'PASS').length} / ${recordedResults.length}**`,
     ];
     fs.writeFileSync(
-      path.join(repoRoot, 'docs', 'attack-results.md'),
+      path.join(repoRoot, 'test-output', 'attack-results.md'),
       lines.join('\n') + '\n',
       'utf8',
     );

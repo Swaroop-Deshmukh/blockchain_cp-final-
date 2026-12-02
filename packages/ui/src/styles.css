@@ -1,60 +1,98 @@
+/*
+ * PaperGuard design tokens — two skins (see docs/ui-plan.md)
+ *   dark  = "Control Room"   : examination centres, custodian vaults, integrity office
+ *   light = "Holographic HQ" : exam board HQ and the public portal
+ * Semantic colours (emerald / amber / red / violet) keep their meaning in both skins.
+ */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --pg-bg: #0b0d0f;
-  --pg-surface: #12161a;
-  --pg-surface-elevated: #171c22;
-  --pg-border: #1e252b;
-  --pg-border-strong: #2b353e;
-  --pg-text: #e8ecef;
-  --pg-muted: #8a949d;
+  --pg-bg: #04070a;
+  --pg-surface: #081017;
+  --pg-surface-elevated: #0c1720;
+  --pg-border: rgba(84, 214, 255, 0.14);
+  --pg-border-strong: rgba(84, 214, 255, 0.3);
+  --pg-text: #e4f2f8;
+  --pg-muted: #8ea6b4;
+  --pg-primary: #3ee0ff;
+  --pg-primary-fg: #021015;
+  --pg-cyan: #3ee0ff;
+  --pg-cyan-dim: rgba(62, 224, 255, 0.55);
+  --pg-cyan-bg: rgba(62, 224, 255, 0.08);
   --pg-emerald: #3ddc97;
-  --pg-emerald-fg: #07140e;
-  --pg-emerald-text: #3ddc97;
+  --pg-emerald-fg: #04140d;
+  --pg-emerald-text: #46e3a0;
   --pg-emerald-bg: rgba(61, 220, 151, 0.12);
-  --pg-emerald-border: rgba(61, 220, 151, 0.3);
+  --pg-emerald-border: rgba(61, 220, 151, 0.34);
   --pg-amber: #f5b544;
-  --pg-amber-text: #f5b544;
+  --pg-amber-text: #f8c25e;
   --pg-amber-bg: rgba(245, 181, 68, 0.12);
-  --pg-amber-border: rgba(245, 181, 68, 0.32);
-  --pg-red: #ff5c5c;
-  --pg-red-text: #ff7a7a;
-  --pg-red-bg: rgba(255, 92, 92, 0.12);
-  --pg-red-border: rgba(255, 92, 92, 0.32);
-  --pg-violet: #9a8cff;
-  --pg-violet-text: #b2a7ff;
-  --pg-violet-bg: rgba(154, 140, 255, 0.12);
-  --pg-violet-border: rgba(154, 140, 255, 0.3);
-  --pg-grid-line: rgba(255, 255, 255, 0.03);
+  --pg-amber-border: rgba(245, 181, 68, 0.34);
+  --pg-red: #ff5c6c;
+  --pg-red-text: #ff8a95;
+  --pg-red-bg: rgba(255, 92, 108, 0.12);
+  --pg-red-border: rgba(255, 92, 108, 0.34);
+  --pg-violet: #a593ff;
+  --pg-violet-text: #bcb0ff;
+  --pg-violet-bg: rgba(165, 147, 255, 0.13);
+  --pg-violet-border: rgba(165, 147, 255, 0.34);
+  --pg-grid-line: rgba(84, 214, 255, 0.045);
+  --pg-shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  --pg-holo: linear-gradient(
+    125deg,
+    #3ee0ff 0%,
+    #7b8cff 26%,
+    #d97cff 48%,
+    #ffb38a 70%,
+    #7dffc9 100%
+  );
+  --pg-glass: rgba(8, 16, 23, 0.72);
+  --pg-holo-ink: var(--pg-holo);
 }
 
 [data-theme='light'] {
   color-scheme: light;
-  --pg-bg: #faf8f4;
+  --pg-bg: #eef0f3;
   --pg-surface: #ffffff;
-  --pg-surface-elevated: #f3efe6;
-  --pg-border: #e2dbd0;
-  --pg-border-strong: #cfc5b5;
-  --pg-text: #11161b;
-  --pg-muted: #4a545e;
+  --pg-surface-elevated: #f6f7f9;
+  --pg-border: #e3e6ea;
+  --pg-border-strong: #cdd2d9;
+  --pg-text: #0d1117;
+  --pg-muted: #4f5966;
+  --pg-primary: #0d1117;
+  --pg-primary-fg: #ffffff;
+  --pg-cyan: #0a6f8c;
+  --pg-cyan-dim: rgba(10, 111, 140, 0.55);
+  --pg-cyan-bg: rgba(10, 111, 140, 0.08);
   --pg-emerald: #0b7a4b;
   --pg-emerald-fg: #ffffff;
   --pg-emerald-text: #0a6840;
   --pg-emerald-bg: rgba(16, 138, 86, 0.1);
-  --pg-emerald-border: rgba(16, 138, 86, 0.32);
+  --pg-emerald-border: rgba(16, 138, 86, 0.3);
   --pg-amber: #c27803;
-  --pg-amber-text: #8c5500;
+  --pg-amber-text: #8a5300;
   --pg-amber-bg: rgba(194, 120, 3, 0.1);
   --pg-amber-border: rgba(194, 120, 3, 0.32);
-  --pg-red: #cc2929;
-  --pg-red-text: #a61e1e;
-  --pg-red-bg: rgba(204, 41, 41, 0.1);
-  --pg-red-border: rgba(204, 41, 41, 0.32);
+  --pg-red: #cc2936;
+  --pg-red-text: #a51d29;
+  --pg-red-bg: rgba(204, 41, 54, 0.08);
+  --pg-red-border: rgba(204, 41, 54, 0.3);
   --pg-violet: #5e4cd8;
-  --pg-violet-text: #4938bc;
-  --pg-violet-bg: rgba(94, 76, 216, 0.1);
-  --pg-violet-border: rgba(94, 76, 216, 0.3);
-  --pg-grid-line: rgba(17, 22, 27, 0.04);
+  --pg-violet-text: #4635b8;
+  --pg-violet-bg: rgba(94, 76, 216, 0.09);
+  --pg-violet-border: rgba(94, 76, 216, 0.28);
+  --pg-grid-line: rgba(13, 17, 23, 0.035);
+  --pg-shadow-card: 0 1px 2px rgba(13, 17, 23, 0.04), 0 10px 30px -18px rgba(13, 17, 23, 0.22);
+  --pg-holo: linear-gradient(
+    125deg,
+    #ffd3f2 0%,
+    #c9c4ff 22%,
+    #a7ecff 45%,
+    #b9ffe0 68%,
+    #fff1b8 100%
+  );
+  --pg-glass: rgba(255, 255, 255, 0.78);
+  --pg-holo-ink: linear-gradient(110deg, #0a6f8c 0%, #4635b8 40%, #a1258f 70%, #0a6840 100%);
 }
 
 .pg-theme-root {
@@ -81,9 +119,146 @@
   background-size: 32px 32px;
 }
 
+/* Control room: soft cyan glow at the top of the page */
+[data-theme='dark'] .pg-theme-root {
+  background-image:
+    radial-gradient(1200px 500px at 50% -10%, rgba(62, 224, 255, 0.08), transparent 60%),
+    linear-gradient(to right, var(--pg-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pg-grid-line) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px;
+}
+
 .pg-surface {
   background-color: var(--pg-surface);
   border: 1px solid var(--pg-border);
+}
+
+/* Cards: soft shadow in HQ; HUD corner brackets in the control room */
+.pg-card {
+  box-shadow: var(--pg-shadow-card);
+}
+[data-theme='dark'] .pg-card {
+  background-image:
+    linear-gradient(var(--pg-cyan-dim), var(--pg-cyan-dim)),
+    linear-gradient(var(--pg-cyan-dim), var(--pg-cyan-dim)),
+    linear-gradient(var(--pg-cyan-dim), var(--pg-cyan-dim)),
+    linear-gradient(var(--pg-cyan-dim), var(--pg-cyan-dim)),
+    linear-gradient(var(--pg-cyan-dim), var(--pg-cyan-dim)),
+    linear-gradient(var(--pg-cyan-dim), var(--pg-cyan-dim)),
+    linear-gradient(var(--pg-cyan-dim), var(--pg-cyan-dim)),
+    linear-gradient(var(--pg-cyan-dim), var(--pg-cyan-dim));
+  background-repeat: no-repeat;
+  background-size:
+    12px 1px,
+    1px 12px,
+    12px 1px,
+    1px 12px,
+    12px 1px,
+    1px 12px,
+    12px 1px,
+    1px 12px;
+  background-position:
+    top left,
+    top left,
+    top right,
+    top right,
+    bottom left,
+    bottom left,
+    bottom right,
+    bottom right;
+}
+
+/* Security hologram — the same idea as the hologram on a mark sheet */
+.pg-holo {
+  background-image: var(--pg-holo);
+  background-size: 220% 220%;
+  animation: pg-holo-shift 9s ease-in-out infinite;
+}
+.pg-holo-text {
+  background-image: var(--pg-holo-ink);
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: pg-holo-shift 9s ease-in-out infinite;
+}
+.pg-holo-border {
+  position: relative;
+  isolation: isolate;
+}
+.pg-holo-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--pg-holo);
+  background-size: 220% 220%;
+  animation: pg-holo-shift 9s ease-in-out infinite;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  z-index: -1;
+}
+@keyframes pg-holo-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* HUD scan line + pulse for live indicators */
+.pg-scan {
+  position: relative;
+  overflow: hidden;
+}
+.pg-scan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(62, 224, 255, 0.07) 50%,
+    transparent 100%
+  );
+  background-size: 100% 220px;
+  animation: pg-scan 5s linear infinite;
+  pointer-events: none;
+}
+@keyframes pg-scan {
+  from {
+    background-position: 0 -220px;
+  }
+  to {
+    background-position: 0 calc(100% + 220px);
+  }
+}
+.pg-live-dot {
+  position: relative;
+}
+.pg-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 1px solid currentColor;
+  animation: pg-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes pg-ping {
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
 }
 
 @keyframes pg-shimmer {
@@ -107,7 +282,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pg-skeleton {
+  .pg-skeleton,
+  .pg-holo,
+  .pg-holo-text,
+  .pg-holo-border::before,
+  .pg-scan::after,
+  .pg-live-dot::after {
     animation: none;
   }
 }

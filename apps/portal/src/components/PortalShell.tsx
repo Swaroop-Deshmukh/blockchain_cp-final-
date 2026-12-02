@@ -1,6 +1,32 @@
 import * as React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, ChevronDown, Command, Menu, Moon, Shield, Sun, UserCheck, X } from 'lucide-react';
+import {
+  Bell,
+  Blocks,
+  ChevronDown,
+  Command,
+  Globe2,
+  KeyRound,
+  LayoutDashboard,
+  Megaphone,
+  Menu,
+  MonitorSmartphone,
+  Moon,
+  Palette,
+  Plus,
+  Printer,
+  ScanSearch,
+  School,
+  Server,
+  Siren,
+  Sun,
+  UserCheck,
+  Users,
+  Vault,
+  Wand2,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import {
   LIFECYCLE_LABELS,
   LIFECYCLE_STATES,
@@ -11,7 +37,6 @@ import {
 } from '@paperguard/shared';
 import {
   Badge,
-  Button,
   ChainBadge,
   CommandPalette,
   Stepper,
@@ -19,8 +44,14 @@ import {
   type ChainStatus,
   type CommandItem,
 } from '@paperguard/ui';
-import { PORTAL_NAV_ITEMS } from '../config/navigation.js';
+import {
+  PORTAL_NAV_ITEMS,
+  WORKSPACES,
+  workspaceForPath,
+  type NavIcon,
+} from '../config/navigation.js';
 import type { ApiChainEvent, ApiExamRecord } from '../lib/api.js';
+import { BrandMark } from './BrandMark.js';
 import { DevControlsPanel } from './DevControlsPanel.js';
 
 export interface PortalShellProps {
@@ -44,10 +75,31 @@ export interface PortalShellProps {
   children: React.ReactNode;
 }
 
+const ICONS: Record<NavIcon, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  wizard: Wand2,
+  users: Users,
+  key: KeyRound,
+  vault: Vault,
+  hall: School,
+  monitor: MonitorSmartphone,
+  printer: Printer,
+  search: ScanSearch,
+  alert: Siren,
+  megaphone: Megaphone,
+  blocks: Blocks,
+  globe: Globe2,
+  server: Server,
+  palette: Palette,
+};
+
 const lifecycleSteps = LIFECYCLE_STATES.map((s) => ({
   id: s,
   label: LIFECYCLE_LABELS[s],
 }));
+
+const iconBtn =
+  'inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--pg-border)] bg-[var(--pg-surface)] text-[var(--pg-text)] hover:border-[var(--pg-border-strong)] cursor-pointer';
 
 export function PortalShell({
   role,
@@ -75,10 +127,33 @@ export function PortalShell({
   const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [roleMenuOpen, setRoleMenuOpen] = React.useState(false);
+  const workspace = workspaceForPath(location.pathname);
+
+  // Station mode: ?station=board|custodian|centre|integrity|public makes this browser window show
+  // only one role's pages (like a separate app). ?station=all switches back to the full portal.
+  const [station, setStation] = React.useState<string | null>(() =>
+    typeof window === 'undefined' ? null : window.sessionStorage.getItem('pg-station'),
+  );
+  React.useEffect(() => {
+    const requested = new URLSearchParams(location.search).get('station');
+    if (!requested) return;
+    const id = requested === 'board' ? 'hq' : requested;
+    if (WORKSPACES.some((w) => w.id === id)) {
+      window.sessionStorage.setItem('pg-station', id);
+      setStation(id);
+    } else {
+      window.sessionStorage.removeItem('pg-station');
+      setStation(null);
+    }
+  }, [location.search]);
+  const stationDef = WORKSPACES.find((w) => w.id === station) ?? null;
 
   const visibleNav = React.useMemo(
-    () => PORTAL_NAV_ITEMS.filter((item) => item.roles.includes(role)),
-    [role],
+    () =>
+      PORTAL_NAV_ITEMS.filter(
+        (item) => item.roles.includes(role) && (!station || item.workspace === station),
+      ),
+    [role, station],
   );
 
   const commandItems: CommandItem[] = React.useMemo(
@@ -86,7 +161,7 @@ export function PortalShell({
       ...PORTAL_NAV_ITEMS.map((item) => ({
         id: `nav-${item.id}`,
         label: item.label,
-        group: item.phase ? `Phase ${item.phase}` : 'Active',
+        group: WORKSPACES.find((w) => w.id === item.workspace)?.label ?? 'Navigate',
         keywords: item.summary,
         onSelect: () => navigate(item.path),
       })),
@@ -107,73 +182,118 @@ export function PortalShell({
   );
 
   const renderSidebarContent = () => (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex h-full flex-col justify-between gap-6 p-4">
       <div className="space-y-6">
         <Link
           to="/"
           onClick={() => setSidebarOpen(false)}
-          className="flex items-center gap-2.5 px-2 py-1 rounded-md focus-visible:outline-2 focus-visible:outline-[var(--pg-emerald)]"
+          className="flex items-center gap-3 rounded-xl px-2 py-1 focus-visible:outline-2 focus-visible:outline-[var(--pg-cyan)]"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--pg-emerald-border)] bg-[var(--pg-emerald-bg)] text-[var(--pg-emerald-text)]">
-            <Shield className="h-4 w-4" aria-hidden="true" />
-          </div>
+          <BrandMark size={36} />
           <div>
-            <div className="text-sm font-semibold tracking-tight text-[var(--pg-text)]">
+            <div className="text-[15px] font-semibold tracking-tight text-[var(--pg-text)]">
               PaperGuard
             </div>
-            <div className="pg-mono text-[10px] uppercase tracking-wider text-[var(--pg-muted)]">
-              Leak-Resistant
+            <div className="pg-mono text-[10px] uppercase tracking-[0.18em] text-[var(--pg-muted)]">
+              Exam Integrity Network
             </div>
           </div>
         </Link>
 
-        <nav aria-label="Role navigation" className="space-y-1">
-          <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--pg-muted)]">
+        <nav aria-label="Role navigation" className="space-y-4">
+          <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--pg-muted)]">
             {ROLE_LABELS[role]} Workspace
           </div>
-          {visibleNav.map((item) => {
-            const active = location.pathname === item.path;
+          {WORKSPACES.map((ws) => {
+            const items = visibleNav.filter((i) => i.workspace === ws.id);
+            if (items.length === 0) return null;
             return (
-              <Link
-                key={item.id}
-                to={item.path}
-                onClick={() => setSidebarOpen(false)}
-                className={cn(
-                  'flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-xs font-medium transition-colors',
-                  active
-                    ? 'bg-[var(--pg-surface-elevated)] text-[var(--pg-text)] border border-[var(--pg-border-strong)]'
-                    : 'text-[var(--pg-muted)] hover:text-[var(--pg-text)] hover:bg-[var(--pg-surface-elevated)] border border-transparent',
-                )}
-              >
-                <span className="truncate">{item.label}</span>
-                {item.phase && (
-                  <span className="pg-mono text-[10px] rounded border border-[var(--pg-border)] px-1.5 py-0.5 text-[var(--pg-muted)] shrink-0">
-                    P{item.phase}
+              <div key={ws.id} className="space-y-1">
+                <div className="flex items-center justify-between px-2 pb-1">
+                  <span className="text-[11px] font-semibold text-[var(--pg-text)]">
+                    {ws.label}
                   </span>
-                )}
-              </Link>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      ws.skin === 'dark' ? 'bg-[var(--pg-cyan)]' : 'pg-holo',
+                    )}
+                  />
+                </div>
+                {items.map((item) => {
+                  const active = location.pathname === item.path;
+                  const Icon = ICONS[item.icon];
+                  return (
+                    <Link
+                      key={item.id}
+                      to={item.path}
+                      onClick={() => setSidebarOpen(false)}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'group flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[13px] font-medium transition-colors',
+                        active
+                          ? 'bg-[var(--pg-surface-elevated)] text-[var(--pg-text)] shadow-[inset_0_0_0_1px_var(--pg-border-strong)]'
+                          : 'text-[var(--pg-muted)] hover:bg-[var(--pg-surface-elevated)] hover:text-[var(--pg-text)]',
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 shrink-0',
+                          active ? 'text-[var(--pg-cyan)]' : 'text-[var(--pg-muted)]',
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>
       </div>
 
-      <div className="rounded-lg border border-[var(--pg-border)] bg-[var(--pg-surface-elevated)] p-3 space-y-2">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="text-[var(--pg-muted)]">Security Model</span>
-          <Badge tone="emerald">BN254 / t=3</Badge>
+      {/* Integrity shield mini card — live chain facts only */}
+      <div className="pg-holo-border rounded-2xl">
+        <div className="relative overflow-hidden rounded-2xl bg-[var(--pg-surface)] p-3.5">
+          <div
+            aria-hidden="true"
+            className="pg-holo absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-40 blur-2xl"
+          />
+          <div className="relative space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-[var(--pg-text)]">
+                Integrity Shield
+              </span>
+              <Badge tone={chainStatus.connected ? 'emerald' : 'red'} dot>
+                {chainStatus.connected ? 'Live' : 'Offline'}
+              </Badge>
+            </div>
+            <div className="pg-mono text-[11px] text-[var(--pg-muted)]">
+              Block{' '}
+              <span className="text-[var(--pg-text)]">
+                {chainStatus.blockNumber !== null ? `#${chainStatus.blockNumber}` : '—'}
+              </span>{' '}
+              · chain {chainStatus.chainId ?? '—'}
+            </div>
+            <p className="text-[11px] leading-relaxed text-[var(--pg-muted)]">
+              3-of-5 custodians · time key · on-site committee. Every step anchored on-chain.
+            </p>
+          </div>
         </div>
-        <p className="text-[11px] text-[var(--pg-muted)] leading-relaxed">
-          Leak-resistant &amp; leak-traceable custody. Keys reconstruct in centre memory only.
-        </p>
       </div>
     </div>
   );
 
   return (
-    <div className="pg-theme-root pg-grid-bg min-h-screen flex w-full max-w-full overflow-x-hidden">
+    <div
+      className="pg-theme-root min-h-screen flex w-full max-w-full overflow-x-hidden"
+      data-workspace={workspace.id}
+    >
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[var(--pg-border)] bg-[var(--pg-surface)]">
-        {renderSidebarContent()}
+      <aside className="hidden lg:block w-[264px] shrink-0 border-r border-[var(--pg-border)] bg-[var(--pg-surface)]">
+        <div className="sticky top-0 h-screen overflow-y-auto">{renderSidebarContent()}</div>
       </aside>
 
       {/* Mobile Drawer */}
@@ -184,7 +304,7 @@ export function PortalShell({
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-50 w-68 max-w-[85vw] border-r border-[var(--pg-border)] bg-[var(--pg-surface)]">
+          <aside className="relative z-50 w-72 max-w-[85vw] overflow-y-auto border-r border-[var(--pg-border)] bg-[var(--pg-surface)]">
             <button
               type="button"
               aria-label="Close navigation"
@@ -200,20 +320,28 @@ export function PortalShell({
 
       {/* Main Column */}
       <div className="flex min-w-0 w-full flex-1 flex-col overflow-x-hidden">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-[var(--pg-border)] bg-[var(--pg-surface)]/95 backdrop-blur-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 lg:px-6">
-            <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-30 border-b border-[var(--pg-border)] bg-[var(--pg-glass)] backdrop-blur-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 aria-label="Open navigation menu"
                 onClick={() => setSidebarOpen(true)}
-                className="inline-flex lg:hidden items-center justify-center rounded-md border border-[var(--pg-border)] p-1.5 text-[var(--pg-text)] hover:bg-[var(--pg-surface-elevated)] cursor-pointer"
+                className={cn(iconBtn, 'lg:hidden')}
               >
                 <Menu className="h-4 w-4" aria-hidden="true" />
               </button>
-
-              {/* Exam selector (real indexed exams) */}
+              <div className="hidden min-w-0 md:block">
+                <div className="pg-mono text-[10px] uppercase tracking-[0.2em] text-[var(--pg-muted)]">
+                  {workspace.skin === 'dark' ? 'Control room' : 'Headquarters'}
+                </div>
+                <div className="truncate text-sm font-semibold text-[var(--pg-text)]">
+                  {stationDef ? `${stationDef.label} Station` : workspace.label}
+                  <span className="ml-2 hidden font-normal text-[var(--pg-muted)] 2xl:inline">
+                    · {workspace.tagline}
+                  </span>
+                </div>
+              </div>
               <div className="flex items-center gap-2">
                 <label htmlFor="exam-selector" className="sr-only">
                   Active exam
@@ -225,7 +353,7 @@ export function PortalShell({
                   onChange={(e) => {
                     if (e.target.value !== 'none') onSelectExam(e.target.value);
                   }}
-                  className="h-8 max-w-[190px] sm:max-w-[260px] rounded-md border border-[var(--pg-border)] bg-[var(--pg-surface-elevated)] px-2.5 text-xs text-[var(--pg-text)] focus:outline-2 focus:outline-[var(--pg-emerald)]"
+                  className="h-9 max-w-[190px] sm:max-w-[240px] rounded-full border border-[var(--pg-border)] bg-[var(--pg-surface)] px-3.5 text-xs font-medium text-[var(--pg-text)] focus:outline-2 focus:outline-[var(--pg-cyan)]"
                 >
                   {exams.length === 0 ? (
                     <option value="none">No deployed exams yet</option>
@@ -238,29 +366,35 @@ export function PortalShell({
                   )}
                 </select>
               </div>
-
               <ChainBadge onStatusChange={onChainStatusChange} />
             </div>
 
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+              {role === 'board_admin' && (
+                <Link
+                  to="/exams/setup"
+                  className="hidden xl:inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--pg-primary)] px-4 text-xs font-semibold text-[var(--pg-primary-fg)] hover:brightness-110"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New exam
+                </Link>
+              )}
+              <button
+                type="button"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open command palette"
-                className="hidden sm:inline-flex"
+                className="hidden sm:inline-flex h-9 items-center gap-2 rounded-full border border-[var(--pg-border)] bg-[var(--pg-surface)] px-3.5 text-xs text-[var(--pg-muted)] hover:border-[var(--pg-border-strong)] cursor-pointer"
               >
                 <Command className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Commands</span>
-                <kbd className="pg-mono text-[10px] text-[var(--pg-muted)] ml-1">Ctrl+K</kbd>
-              </Button>
+                <span className="hidden text-[var(--pg-text)] 2xl:inline">Commands</span>
+                <kbd className="pg-mono text-[10px]">Ctrl+K</kbd>
+              </button>
 
               <button
                 type="button"
                 aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
                 data-testid="theme-toggle"
                 onClick={onToggleTheme}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--pg-border)] bg-[var(--pg-surface-elevated)] text-[var(--pg-text)] hover:border-[var(--pg-muted)] cursor-pointer"
+                className={iconBtn}
               >
                 {theme === 'dark' ? (
                   <Sun className="h-3.5 w-3.5" aria-hidden="true" />
@@ -269,7 +403,6 @@ export function PortalShell({
                 )}
               </button>
 
-              {/* Notifications */}
               <div className="relative">
                 <button
                   type="button"
@@ -279,13 +412,19 @@ export function PortalShell({
                     setNotifOpen((v) => !v);
                     setRoleMenuOpen(false);
                   }}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--pg-border)] bg-[var(--pg-surface-elevated)] text-[var(--pg-text)] hover:border-[var(--pg-muted)] cursor-pointer"
+                  className={iconBtn}
                 >
                   <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                  {events.length > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--pg-cyan)]"
+                    />
+                  )}
                 </button>
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-72 rounded-lg border border-[var(--pg-border-strong)] bg-[var(--pg-surface)] p-3 shadow-xl z-50">
-                    <div className="flex items-center justify-between pb-2 border-b border-[var(--pg-border)]">
+                  <div className="pg-card absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-[var(--pg-border-strong)] bg-[var(--pg-surface)] p-3">
+                    <div className="flex items-center justify-between border-b border-[var(--pg-border)] pb-2">
                       <span className="text-xs font-semibold text-[var(--pg-text)]">
                         Chain &amp; Relay Notifications
                       </span>
@@ -298,7 +437,7 @@ export function PortalShell({
                         No exam events or relay deliveries recorded yet.
                       </p>
                     ) : (
-                      <ul className="max-h-56 overflow-y-auto divide-y divide-[var(--pg-border)] mt-1">
+                      <ul className="mt-1 max-h-56 divide-y divide-[var(--pg-border)] overflow-y-auto">
                         {events.slice(0, 8).map((ev) => (
                           <li key={ev.id} className="py-2 text-[11px]">
                             <div className="flex items-center justify-between gap-2">
@@ -309,7 +448,7 @@ export function PortalShell({
                                 #{ev.blockNumber}
                               </span>
                             </div>
-                            <div className="pg-mono text-[10px] text-[var(--pg-muted)] truncate">
+                            <div className="pg-mono truncate text-[10px] text-[var(--pg-muted)]">
                               {ev.txHash}
                             </div>
                           </li>
@@ -320,7 +459,6 @@ export function PortalShell({
                 )}
               </div>
 
-              {/* User / Role Menu */}
               <div className="relative">
                 <button
                   type="button"
@@ -331,17 +469,16 @@ export function PortalShell({
                     setRoleMenuOpen((v) => !v);
                     setNotifOpen(false);
                   }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--pg-border)] bg-[var(--pg-surface-elevated)] px-2.5 text-xs font-medium text-[var(--pg-text)] hover:border-[var(--pg-muted)] cursor-pointer"
+                  className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--pg-border)] bg-[var(--pg-surface)] pl-1 pr-3 text-xs font-medium text-[var(--pg-text)] hover:border-[var(--pg-border-strong)] cursor-pointer"
                 >
-                  <UserCheck
-                    className="h-3.5 w-3.5 text-[var(--pg-emerald-text)]"
-                    aria-hidden="true"
-                  />
+                  <span className="pg-holo flex h-7 w-7 items-center justify-center rounded-full">
+                    <UserCheck className="h-3.5 w-3.5 text-[#0d1117]" aria-hidden="true" />
+                  </span>
                   <span className="hidden md:inline">{ROLE_LABELS[role]}</span>
                   <ChevronDown className="h-3 w-3 text-[var(--pg-muted)]" aria-hidden="true" />
                 </button>
                 {roleMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-48 rounded-lg border border-[var(--pg-border-strong)] bg-[var(--pg-surface)] p-1 shadow-xl z-50">
+                  <div className="pg-card absolute right-0 z-50 mt-2 w-52 rounded-2xl border border-[var(--pg-border-strong)] bg-[var(--pg-surface)] p-1.5">
                     <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--pg-muted)]">
                       Portal Role View
                     </div>
@@ -354,9 +491,9 @@ export function PortalShell({
                           setRoleMenuOpen(false);
                         }}
                         className={cn(
-                          'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs text-left cursor-pointer',
+                          'flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs cursor-pointer',
                           r === role
-                            ? 'bg-[var(--pg-emerald-bg)] text-[var(--pg-emerald-text)] font-medium'
+                            ? 'bg-[var(--pg-cyan-bg)] font-medium text-[var(--pg-text)]'
                             : 'text-[var(--pg-text)] hover:bg-[var(--pg-surface-elevated)]',
                         )}
                       >
@@ -370,12 +507,11 @@ export function PortalShell({
             </div>
           </div>
 
-          {/* Lifecycle Stepper Ribbon */}
-          <div className="border-t border-[var(--pg-border)] bg-[var(--pg-bg)]/70 px-4 py-2 lg:px-6">
+          {/* Exam lifecycle ribbon (selected exam) */}
+          <div className="border-t border-[var(--pg-border)] px-4 py-2 lg:px-8">
             <Stepper steps={lifecycleSteps} currentStepId={lifecycle} />
           </div>
 
-          {/* Dev Controls (chainId 31337 ONLY) */}
           <DevControlsPanel
             chainStatus={chainStatus}
             role={role}
@@ -389,8 +525,7 @@ export function PortalShell({
           />
         </header>
 
-        {/* Page Content */}
-        <main className="flex-1 px-4 py-6 lg:px-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 lg:px-8">{children}</main>
       </div>
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} items={commandItems} />

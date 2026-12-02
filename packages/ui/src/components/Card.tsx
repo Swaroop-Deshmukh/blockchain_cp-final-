@@ -9,7 +9,7 @@ export function Card({ className, elevated, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-lg border border-[var(--pg-border)]',
+        'pg-card rounded-2xl border border-[var(--pg-border)]',
         elevated ? 'bg-[var(--pg-surface-elevated)]' : 'bg-[var(--pg-surface)]',
         className,
       )}

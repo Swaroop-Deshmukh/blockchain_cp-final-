@@ -9,15 +9,22 @@ import {
   type Signer,
 } from 'ethers';
 export { JsonRpcProvider, NonceManager, Wallet };
+export { encryptKeystoreJson, id as keccakId } from 'ethers';
 import {
   AuditLogArtifact,
+  CentreOpeningArtifact,
+  CustodianDkgArtifact,
   CustodyRegistryArtifact,
+  DoubleLockRegistryArtifact,
   ExamRegistryArtifact,
   ExamReleaseArtifact,
+  LeakBountyArtifact,
   MerkleVerifierArtifact,
+  UnlockDisputesArtifact,
 } from './abis.js';
 
 export * from './abis.js';
+export * from './v2.js';
 
 export interface ProtocolAddresses {
   chainId: number;
@@ -26,6 +33,45 @@ export interface ProtocolAddresses {
   examRelease: string;
   auditLog: string;
   merkleVerifier: string;
+  /** v2 (double-lock + opening committee + leak bounty); absent on v1-only deployments. */
+  custodianDkg?: string;
+  doubleLockRegistry?: string;
+  unlockDisputes?: string;
+  centreOpening?: string;
+  leakBounty?: string;
+  /** keccak256 id of the time beacon registered on DoubleLockRegistry (set by bootstrap). */
+  beaconId?: string;
+}
+
+export interface LeakBountyParams {
+  centreBond: bigint;
+  slashDuringExam: bigint;
+  rewardPreRelease: bigint;
+  rewardPreStart: bigint;
+  rewardDuringExam: bigint;
+  challengeBond: bigint;
+  challengeWindow: number;
+  poolShareBps: number;
+}
+
+/** Published penalty and reward schedule (design doc section 5.4); demo values in ETH. */
+export const DEFAULT_LEAK_BOUNTY_PARAMS: LeakBountyParams = {
+  centreBond: 5n * 10n ** 18n,
+  slashDuringExam: 15n * 10n ** 17n,
+  rewardPreRelease: 15n * 10n ** 17n,
+  rewardPreStart: 15n * 10n ** 17n,
+  rewardDuringExam: 5n * 10n ** 17n,
+  challengeBond: 5n * 10n ** 17n,
+  challengeWindow: 72 * 3600,
+  poolShareBps: 2000,
+};
+
+export interface DeployV2Options {
+  auditors: [string, string, string];
+  grievanceCommittee: [string, string, string];
+  params?: LeakBountyParams;
+  dkgDisqualificationPenaltyWei?: bigint;
+  invalidPiecePenaltyWei?: bigint;
 }
 
 export interface DeployProtocolOptions {
@@ -34,6 +80,8 @@ export interface DeployProtocolOptions {
   treasury: string;
   auditor?: string;
   logger?: string;
+  /** When set, also deploys and wires the v2 contracts. */
+  v2?: DeployV2Options;
 }
 
 export interface ProtocolHandles {
@@ -42,6 +90,28 @@ export interface ProtocolHandles {
   examRelease: Contract;
   auditLog: Contract;
   merkleVerifier: Contract;
+  custodianDkg?: Contract;
+  doubleLockRegistry?: Contract;
+  unlockDisputes?: Contract;
+  centreOpening?: Contract;
+  leakBounty?: Contract;
+}
+
+export interface V2Handles {
+  custodianDkg: Contract;
+  doubleLockRegistry: Contract;
+  unlockDisputes: Contract;
+  centreOpening: Contract;
+  leakBounty: Contract;
+}
+
+/** Returns the v2 contract handles or throws a clear error on a v1-only deployment. */
+export function requireV2(handles: ProtocolHandles): V2Handles {
+  const { custodianDkg, doubleLockRegistry, unlockDisputes, centreOpening, leakBounty } = handles;
+  if (!custodianDkg || !doubleLockRegistry || !unlockDisputes || !centreOpening || !leakBounty) {
+    throw new Error('v2 contracts are not deployed (deployments file has no v2 addresses)');
+  }
+  return { custodianDkg, doubleLockRegistry, unlockDisputes, centreOpening, leakBounty };
 }
 
 export interface DeployProtocolResult {
@@ -126,24 +196,87 @@ export async function deployProtocol(
     await grantAndTrack(auditLog, loggerRole, options.logger);
   }
 
-  return {
-    addresses: {
-      chainId,
-      custodyRegistry: custodyAddr,
-      examRegistry: registryAddr,
-      examRelease: releaseAddr,
-      auditLog: auditAddr,
-      merkleVerifier: merkleAddr,
-    },
-    contracts: {
-      custodyRegistry,
-      examRegistry,
-      examRelease,
-      auditLog,
-      merkleVerifier,
-    },
-    txHashes,
+  const addresses: ProtocolAddresses = {
+    chainId,
+    custodyRegistry: custodyAddr,
+    examRegistry: registryAddr,
+    examRelease: releaseAddr,
+    auditLog: auditAddr,
+    merkleVerifier: merkleAddr,
   };
+  const contracts: ProtocolHandles = {
+    custodyRegistry,
+    examRegistry,
+    examRelease,
+    auditLog,
+    merkleVerifier,
+  };
+
+  if (options.v2) {
+    const v2 = options.v2;
+    const params = v2.params ?? DEFAULT_LEAK_BOUNTY_PARAMS;
+    const custodianDkg = await deployOne(
+      CustodianDkgArtifact,
+      adminAddr,
+      custodyAddr,
+      v2.dkgDisqualificationPenaltyWei ?? options.slashPenaltyWei,
+    );
+    const dkgAddr = await custodianDkg.getAddress();
+    const doubleLockRegistry = await deployOne(
+      DoubleLockRegistryArtifact,
+      adminAddr,
+      registryAddr,
+      dkgAddr,
+    );
+    const dlAddr = await doubleLockRegistry.getAddress();
+    const unlockDisputes = await deployOne(
+      UnlockDisputesArtifact,
+      custodyAddr,
+      dkgAddr,
+      dlAddr,
+      v2.invalidPiecePenaltyWei ?? options.slashPenaltyWei,
+    );
+    const centreOpening = await deployOne(
+      CentreOpeningArtifact,
+      adminAddr,
+      custodyAddr,
+      registryAddr,
+      dlAddr,
+    );
+    const leakBounty = await deployOne(
+      LeakBountyArtifact,
+      adminAddr,
+      registryAddr,
+      custodyAddr,
+      dlAddr,
+      options.treasury,
+      v2.auditors,
+      v2.grievanceCommittee,
+      params,
+    );
+    await grantAndTrack(custodyRegistry, slashingRole, dkgAddr);
+    await grantAndTrack(custodyRegistry, slashingRole, await unlockDisputes.getAddress());
+    const setBonds = await doubleLockRegistry.getFunction('setCentreBonds')(
+      await leakBounty.getAddress(),
+    );
+    txHashes.push(setBonds.hash);
+    await setBonds.wait();
+
+    addresses.custodianDkg = dkgAddr;
+    addresses.doubleLockRegistry = dlAddr;
+    addresses.unlockDisputes = await unlockDisputes.getAddress();
+    addresses.centreOpening = await centreOpening.getAddress();
+    addresses.leakBounty = await leakBounty.getAddress();
+    Object.assign(contracts, {
+      custodianDkg,
+      doubleLockRegistry,
+      unlockDisputes,
+      centreOpening,
+      leakBounty,
+    });
+  }
+
+  return { addresses, contracts, txHashes };
 }
 
 export function connectProtocol(
@@ -176,7 +309,25 @@ export function connectProtocol(
       MerkleVerifierArtifact.abi as ConstructorParameters<typeof Contract>[1],
       runner,
     ),
+    custodianDkg: optionalContract(addresses.custodianDkg, CustodianDkgArtifact.abi, runner),
+    doubleLockRegistry: optionalContract(
+      addresses.doubleLockRegistry,
+      DoubleLockRegistryArtifact.abi,
+      runner,
+    ),
+    unlockDisputes: optionalContract(addresses.unlockDisputes, UnlockDisputesArtifact.abi, runner),
+    centreOpening: optionalContract(addresses.centreOpening, CentreOpeningArtifact.abi, runner),
+    leakBounty: optionalContract(addresses.leakBounty, LeakBountyArtifact.abi, runner),
   };
+}
+
+function optionalContract(
+  address: string | undefined,
+  abi: readonly unknown[],
+  runner: ContractRunner,
+): Contract | undefined {
+  if (!address) return undefined;
+  return new Contract(address, abi as ConstructorParameters<typeof Contract>[1], runner);
 }
 
 const ALL_INTERFACES = [
@@ -184,6 +335,11 @@ const ALL_INTERFACES = [
   new Interface(ExamRegistryArtifact.abi as ConstructorParameters<typeof Interface>[0]),
   new Interface(ExamReleaseArtifact.abi as ConstructorParameters<typeof Interface>[0]),
   new Interface(AuditLogArtifact.abi as ConstructorParameters<typeof Interface>[0]),
+  new Interface(CustodianDkgArtifact.abi as ConstructorParameters<typeof Interface>[0]),
+  new Interface(DoubleLockRegistryArtifact.abi as ConstructorParameters<typeof Interface>[0]),
+  new Interface(UnlockDisputesArtifact.abi as ConstructorParameters<typeof Interface>[0]),
+  new Interface(CentreOpeningArtifact.abi as ConstructorParameters<typeof Interface>[0]),
+  new Interface(LeakBountyArtifact.abi as ConstructorParameters<typeof Interface>[0]),
 ];
 
 const LIFECYCLE_ENUM_NAMES = [
@@ -230,5 +386,10 @@ export function decodeContractError(err: unknown): string {
       }
     }
   }
+  // ethers wraps unrecognised JSON-RPC errors as "could not coalesce error": surface the node's message
+  const inner =
+    (err as { error?: { message?: string }; info?: { error?: { message?: string } } }) ?? {};
+  const nodeMessage = inner.error?.message ?? inner.info?.error?.message;
+  if (e?.shortMessage === 'could not coalesce error' && nodeMessage) return nodeMessage;
   return e?.shortMessage ?? e?.message ?? String(err);
 }
